@@ -78,11 +78,17 @@ function traveller(progress: { leave: number; rest: number; back: number }, clea
   ScrollTrigger.create({ trigger: ".morning", start: "top bottom", end: "center center", onUpdate: (self) => { progress.back = self.progress; } });
   const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
   const ease = gsap.parseEase("power2.inOut");
+  // The next morning's window comes in around the tab once it has landed on its own row,
+  // so the two never show the same row twice.
+  const endShot = $(".morning__shot picture");
+  const LAND = 0.75;
   const update = () => {
     const box = (name: string) => anchors[name].getBoundingClientRect();
+    const flight = clamp01(progress.back / LAND);
+    const arrived = clamp01((progress.back - LAND) / (1 - LAND));
     let r: { left: number; top: number; width: number };
     if (progress.back > 0) {
-      const a = box("night"), b = box("end"), t = ease(progress.back);
+      const a = box("night"), b = box("end"), t = ease(flight);
       r = { left: lerp(a.left, b.left, t), top: lerp(a.top, b.top, t), width: lerp(a.width, b.width, t) };
     } else if (night && night.getBoundingClientRect().top < window.innerHeight) {
       r = box("night");
@@ -93,16 +99,18 @@ function traveller(progress: { leave: number; rest: number; back: number }, clea
       r = box("day");
     }
     // Until the tab leaves, it shows only as much as the screenshot it sits on.
-    const shown = progress.leave > 0 ? 1 : Number(gsap.getProperty(heroArt, "opacity"));
+    // Once the window is back in full, the tab is the window's own row again.
+    const shown = progress.leave > 0 ? (arrived < 1 ? 1 : 0) : Number(gsap.getProperty(heroArt, "opacity"));
     gsap.set(keep, { x: r.left, y: r.top, scale: r.width / width, opacity: shown });
+    gsap.set(endShot, { opacity: arrived });
     // 0 selected in the morning, 1 in the background, 2 asleep, 3 as it was left.
-    const stage = progress.leave + progress.rest + progress.back;
+    const stage = progress.leave + progress.rest + flight;
     gsap.set(pictures[0], { opacity: clamp01(1 - stage) + clamp01(stage - 2) });
     gsap.set(pictures[1], { opacity: clamp01(1 - Math.abs(stage - 1)) });
     gsap.set(pictures[2], { opacity: clamp01(1 - Math.abs(stage - 2)) });
   };
   gsap.ticker.add(update);
-  cleanups.push(() => { gsap.ticker.remove(update); gsap.set(keep, { clearProps: "all" }); pictures.forEach((p) => gsap.set(p, { clearProps: "opacity" })); });
+  cleanups.push(() => { gsap.ticker.remove(update); gsap.set(keep, { clearProps: "all" }); [...pictures, endShot].forEach((p) => gsap.set(p, { clearProps: "opacity" })); });
 }
 
 /** Plugins: the install card's rows lit one by one, as the steps beside it are read. */
