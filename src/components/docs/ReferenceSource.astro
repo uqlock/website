@@ -1,0 +1,18 @@
+---
+// Where a generated reference table comes from: the commits scripts/sync-reference.mjs read.
+import capabilities from "../../data/reference/capabilities.json";
+import manifest from "../../data/reference/manifest.json";
+
+interface Props {
+  table: "capabilities" | "manifest";
+}
+const { source } = Astro.props.table === "capabilities" ? capabilities : manifest;
+const short = (sha: string) => sha.slice(0, 8);
+const browser = `https://github.com/${source.browser.repository}`;
+const commons = `https://github.com/${source.commons.repository}`;
+---
+<p class="nz-source">
+  Generated from <a href={`${browser}/tree/${source.browser.release.commit}`}>{source.browser.repository} {source.browser.release.ref}</a> ({short(source.browser.release.commit)})
+  and its main branch at <a href={`${browser}/tree/${source.browser.next.commit}`}>{short(source.browser.next.commit)}</a>
+  {Astro.props.table === "manifest" && <>, with <a href={`${commons}/tree/${source.commons.commit}`}>{source.commons.repository} {source.commons.ref}</a></>}.
+</p>

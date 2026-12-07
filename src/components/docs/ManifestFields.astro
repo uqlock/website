@@ -1,0 +1,56 @@
+---
+// One object of plugin.json: its fields as the browser's parser declares them (generated,
+// scripts/sync-reference.mjs), each with the description the page gives. A field without a
+// description, or a description of a field the parser does not have, stops the build.
+import data from "../../data/reference/manifest.json";
+import Next from "./Next.astro";
+
+interface Props {
+  /** The parser's struct name, e.g. "Manifest" or "Contributes". */
+  object: keyof typeof data.structs;
+  /** Field name to description (HTML allowed: inline code and links). */
+  fields: Record<string, string>;
+  /** Struct name to the anchor of the section that describes it. */
+  links?: Record<string, string>;
+}
+const { object, fields, links = {} } = Astro.props;
+const rows = data.structs[object];
+if (!rows) throw new Error(`manifest.json has no object ${String(object)}`);
+const missing = rows.filter((r) => !(r.name in fields)).map((r) => r.name);
+const unknown = Object.keys(fields).filter((f) => !rows.some((r) => r.name === f));
+if (missing.length || unknown.length) {
+  throw new Error(`ManifestFields ${String(object)}: undescribed ${missing.join(", ") || "none"}; not in the parser ${unknown.join(", ") || "none"}`);
+}
+
+/** The JSON type of a Rust field type of the parser. */
+function jsonType(type: string): { text: string; href?: string } {
+  const inner = type.match(/^(?:Option|Vec)<(.+)>$/);
+  if (type.startsWith("Option<") && inner) return jsonType(inner[1]);
+  if (type.startsWith("Vec<") && inner) {
+    const of = jsonType(inner[1]);
+    return { text: of.text.includes("|") ? `array of ${of.text}` : `array of ${of.text}s`, href: of.href };
+  }
+  if (type === "String") return { text: "string" };
+  if (type === "u32") return { text: "integer" };
+  if (type === "bool") return { text: "boolean" };
+  const values = (data.enums as Record<string, string[]>)[type];
+  if (values) return { text: values.map((v) => `"${v}"`).join(" | ") };
+  if (type in data.structs) return { text: "object", href: links[type] };
+  throw new Error(`ManifestFields: no JSON type for ${type}`);
+}
+---
+<table class="nz-ref">
+  <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    {rows.map((r) => {
+      const t = jsonType(r.type);
+      return (
+        <tr>
+          <td><code>{r.name}</code>{r.required ? <span class="nz-req">required</span> : null}{!r.inRelease && <Next />}</td>
+          <td class="nz-type">{t.href ? <a href={t.href}>{t.text}</a> : t.text}</td>
+          <td set:html={fields[r.name]} />
+        </tr>
+      );
+    })}
+  </tbody>
+</table>

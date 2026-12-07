@@ -334,3 +334,25 @@ site-search button[data-open-modal] {
 .pagination-links a:hover {
   border-color: var(--sl-color-accent);
 }
+
+/* Generated reference tables. */
+.nz-ref td:first-child {
+  white-space: nowrap;
+}
+.nz-ref .nz-type {
+  font-family: var(--docs-font-mono);
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-2);
+  white-space: nowrap;
+}
+.nz-req {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: var(--sl-text-2xs);
+  color: var(--sl-color-gray-3);
+  letter-spacing: 0.02em;
+}
+.nz-source {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
