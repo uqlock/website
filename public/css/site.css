@@ -161,7 +161,9 @@ main { position: relative; isolation: isolate; }
 .day__shot { position: absolute; left: 14%; top: 10%; width: 52%; }
 .day__frame .shot--asleep { position: absolute; inset: 0; opacity: 0; }
 .day__frame { position: relative; }
-.signal { position: absolute; width: 44px; height: 44px; left: calc(55% + 6px); top: calc(23.56% - 14px); color: var(--blue-deep); }
+/* The row's own signal: the brand's arcs, turned to fan out leftwards from the Lisbon row
+   (25.56% down the frame), in the ground beside the sidebar. */
+.signal { position: absolute; width: 48px; height: 48px; left: -46px; top: calc(25.56% - 44px); color: var(--blue-deep); transform-origin: 91.7% 91.7%; rotate: -45deg; }
 .signal path { fill: none; stroke-width: 52; stroke-linecap: round; }
 .day.is-rested .shot--asleep { opacity: 1; }
 
