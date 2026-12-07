@@ -43,9 +43,25 @@ Astro's telemetry is turned off in every npm script (`ASTRO_TELEMETRY_DISABLED=1
   counts, dates and plugin capabilities (`format.mjs`).
 - `scripts/data.mjs`: reads GitHub releases and the official marketplace, and verifies
   them (see below).
-- `public/assets/`: the design system's files, copied unedited; `public/css/` the site's
-  own styles; `public/img/` screenshots of the browser; `public/fonts/` the self-hosted
-  fonts with their licences.
+- `src/pages/marketplace/publishers/`: one page per publisher key, with the fingerprint
+  the browser shows for it.
+- `src/scripts/`: the pages' motion (GSAP, from npm, bundled into `/_astro/`):
+  `home.ts` for the home page's story, `pages.ts` for the other pages; `fx/` the
+  grain-gradient background behind the screenshots (`grounds.ts` gives it the brand's
+  blues). `public/js/motion.js` only marks, before the first paint, that the page may
+  move; with reduced motion nothing moves and every page is laid out still.
+- `src/components/`: the drawn logo (`Logo.astro`, its paths taken from the brand's
+  SVGs), screenshots as AVIF and WebP (`Shot.astro`), the interface icons
+  (`Icon.astro`), plugin cards and icons.
+- `src/data/night.json`: the first bytes of the sealed files of a throwaway profile,
+  shown as a texture on the home page.
+- `public/brand/`: the brand's files, copied unedited, and the transparent mark derived
+  from them; `public/css/site.css` the one stylesheet; `public/img/` crops of the
+  browser's screenshots, made by `scripts/screenshots.sh` (`SHOTS=<folder of PNGs> sh
+  scripts/screenshots.sh`); `public/fonts/` the self-hosted fonts with their licences.
+- `scripts/check.mjs` checks the built site; links to the documentation (`/docs/...`)
+  are listed in its `DOCS_LINKS`, because the documentation is built by its own part
+  of the site.
 - `public/_headers`: the Content-Security-Policy and other headers. Every page also
   states the policy in a meta tag (all but `frame-ancestors`, which only a header can
   carry); `npm run check` fails if the two differ, or if a page has an inline script,
@@ -96,6 +112,15 @@ on demand from the Actions tab). Without the secret the workflow fails and says 
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT) at your option. The fonts are under the SIL Open Font
-License 1.1 (`public/fonts/OFL-*.txt`); the interface icons in `public/assets/icons/`
-are Lucide's, under the ISC license (`icons-credits.json`).
+[MIT license](LICENSE-MIT) at your option. Third-party parts keep their own terms:
+
+- Fonts: Familjen Grotesk and IBM Plex Mono, SIL Open Font License 1.1
+  (`public/fonts/OFL-*.txt`). Familjen Grotesk's tight, upright grotesque suits large
+  editorial headlines without competing with the drawn wordmark.
+- Icons: MingCute, the set the browser's own interface uses, Apache License 2.0
+  (`public/licenses/mingcute.txt`); the paths are inlined in `src/components/Icon.astro`.
+- Animation: GSAP 3.15.1 (npm `gsap`), bundled into the built pages, under GreenSock's
+  Standard "no charge" license (https://gsap.com/standard-license): free on any site,
+  not open source, and its notices are kept in the bundle (`astro.config.mjs`).
+- The grain-gradient background (`src/scripts/fx/`) comes from the tasteskill 2.5.1
+  design kit, which states no licence of its own.
