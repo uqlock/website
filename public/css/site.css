@@ -195,3 +195,12 @@
   #plugins .frame--split { --ratio: 0px; }
   #plugins .shot-corner { width: 900px; }
 }
+
+/* body text the muted token sets under 7:1 (the inverse file list, a long lead, the developer
+   notes, the permissions line): a stronger mix of ink into the ground, still below the ink */
+#files :is(.muted, .files__what span, .files__meta, .files__name, .files__channel, .files__none),
+.hero--centred .hero__lead, #start .muted, .refs span, #permissions .mo-la__sub {
+  color: color-mix(in oklab, var(--ink) 78%, var(--bg));
+}
+/* the letters-assemble statement's scattered letters stay inside their section, never over the hero */
+#permissions { overflow: clip; }
