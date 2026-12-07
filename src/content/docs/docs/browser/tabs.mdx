@@ -1,0 +1,115 @@
+---
+title: Tabs, groups and workspaces
+description: Organise tabs in the sidebar with groups, pinned tiles and workspaces, view two pages side by side, and choose which tabs come back next time.
+---
+
+Your tabs are listed in the sidebar, one per row, with the page's title. You can pin the
+ones you always use, gather related tabs into groups, keep separate sets of tabs in
+workspaces, and view two pages side by side.
+
+<figure class="shot"><img src="/docs/img/tabs-sidebar.webp" alt="The browser's sidebar: three pinned tiles at the top, a group named Lisbon trip with two tabs, three more tabs and a New tab row." width="1200" height="867" loading="lazy" /><figcaption>Pinned tiles at the top, a group with two tabs, and loose tabs below.</figcaption></figure>
+
+## Open, select and move tabs
+
+- **New tab:** <kbd>Ctrl</kbd>+<kbd>T</kbd>, or **New tab** at the end of the list.
+- **Select several tabs:** <kbd>Ctrl</kbd>+click adds one tab, <kbd>Shift</kbd>+click
+  adds a range. Then drag them together, or right-click to act on all of them.
+- **Move a tab:** drag it up or down the list. Drag it out of the window to give it a
+  window of its own.
+- **Find a tab:** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> searches the tabs of
+  every workspace.
+- **Reopen a tab you closed:** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>. The last
+  25 closed tabs can come back.
+- **New window:** <kbd>Ctrl</kbd>+<kbd>N</kbd>.
+
+## Pinned tabs
+
+Right-click a tab and choose **Pin tab**. Pinned tabs become small tiles at the top of
+the sidebar. They are never unloaded to save memory. **Unpin tab** puts one back in the
+list.
+
+## Groups
+
+A group is a folder of tabs with a name and a colour.
+
+- Right-click a tab and choose **Add to new group**. With several tabs selected, choose
+  **New group with these tabs**.
+- Drag a tab into a group to add it. **Remove from group** takes it out.
+- Click the group's name to fold or unfold it.
+- Right-click the group for **New tab in group**, **Rename group…**, **Ungroup** or
+  **Close group**.
+- Drag the group's name to move the whole group.
+
+## Workspaces
+
+A workspace is a separate set of tabs, for example one for work and one for home. Each
+has its own icon and colour.
+
+- Switch with the workspace button at the bottom of the sidebar, or with
+  <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>Alt</kbd>+<kbd>9</kbd>.
+- Right-click the workspace button for **New workspace**, **Rename workspace…**,
+  **Manage workspaces…** and **Delete workspace…**.
+- A workspace can open new tabs in a [container](/docs/browser/private-tabs-and-containers/)
+  of your choice.
+
+## Two pages side by side
+
+Right-click a tab and choose **Open side by side**. Drag the divider between the pages
+to resize them, or double-click it to give each page half. Right-click the divider, or
+use the button at the bottom of the sidebar, to **Close split view**.
+
+<figure class="shot"><img src="/docs/img/split-view.webp" alt="Two web pages side by side in the browser window: a travel article on the left and a soup recipe on the right, with a Close split view button in the sidebar." width="1600" height="1000" loading="lazy" /><figcaption>Split view: each page keeps its own tab.</figcaption></figure>
+
+## Tabs that rest
+
+Tabs you have not looked at for a while rest, so the computer stays quick. They come
+back as you left them when you open them. If memory runs short, tabs you have not used
+for a long time may need to load again when you open them.
+
+Tabs that are playing sound, still loading, or where you typed something are left
+alone. To keep any tab ready all the time, right-click it and choose **Keep tab active**
+(a bolt appears next to it). **Let tab sleep** undoes it. Pinned tabs never need to
+load again.
+
+If the browser uses more memory than you like, lower **Memory budget** in **Settings ›
+General › Tabs & memory**.
+
+## Reopen your tabs next time
+
+Choose what happens to your open tabs in **Settings › General › Startup**, under
+**Restore tabs**:
+
+| Choice | What it does |
+|---|---|
+| At every start | The tabs you had open are offered again. |
+| After a crash only | Tabs are kept only until the browser closes properly. |
+| Never | Nothing is kept, and anything kept earlier is removed. |
+
+Your open tabs are saved encrypted, with the same lock as your saved passwords. So you
+need [saved passwords](/docs/browser/passwords/) set up for this to work, and you unlock
+them to get your tabs back. Private tabs, tabs in protected containers and blank tabs
+are never kept.
+
+## Bookmarks
+
+Press <kbd>Ctrl</kbd>+<kbd>D</kbd> to bookmark the page you are on. A ribbon then
+marks its tab in the sidebar. Bookmarks can be sorted into folders.
+
+## Links from other programs
+
+When a mail program or chat opens a link, the browser can ask first, open it at once, or
+refuse it. Choose in **Settings › General › Tabs & memory**, under **Links from other
+programs**. The default asks first: a card names the site, and nothing opens until you
+click **Open**.
+
+## Details
+
+For people troubleshooting memory use:
+
+- A tab you leave is frozen about 30 seconds later: its page stops running until you
+  come back.
+- Above the memory budget (1024 MiB unless you change it), frozen tabs are compressed in
+  memory, least recently used first. This needs cgroup v2 and zram as the only swap;
+  without them, tabs are only frozen and unloaded.
+- Tabs are unloaded only when the system runs low on memory, or when more than 100 tabs
+  are open and a tab has not been used for 12 hours.

@@ -1,0 +1,137 @@
+---
+title: Blocking and site cards
+description: See what the browser blocked on a page, allow a site that breaks, choose filter lists, and get warned about phishing sites and other scams.
+---
+import Next from "../../../../components/docs/Next.astro";
+
+The browser blocks ads and trackers on every site, out of the box. The shield next to
+the address shows how many requests it blocked on the page you are on. Click it to see
+what was blocked, or to turn blocking off for a site that does not work.
+
+## The shield card
+
+Click the shield next to the address. The card shows:
+
+- how many requests were blocked, from how many sites, and how many of those were third
+  parties;
+- the sites that were blocked, with what kind of content each tried to load;
+- switches for this site.
+
+<figure class="shot"><img src="/docs/img/shield-card.webp" alt="The shield card open over a page: Trackers blocked, 5 requests from 3 hosts, switches for Block ads and trackers, Hide ad elements and Remove tracking parameters, and a list of blocked hosts." width="1200" height="1380" loading="lazy" /><figcaption>The shield card: what was blocked on this page, and switches for this site.</figcaption></figure>
+
+### When a site does not work
+
+Try these switches in the shield card, one at a time. Each applies to this site only.
+
+| Switch | Turn it off when |
+|---|---|
+| **Block ads and trackers** | The site does not work at all. Turning it off reloads the page. |
+| **Hide ad elements** | The page looks broken. Requests stay blocked. |
+| **Remove tracking parameters** | A link from another site to this one stops working. |
+
+**Site cards as tall as the window** <Next /> The shield and lock cards can grow to the
+window's full height, so long lists are no longer cut off.
+
+## The lock card
+
+Click the icon before the address to see the site's connection:
+
+- whether the connection is secure, and the site's certificate (you can copy it);
+- the cookies the site set, by name. You can delete them. Their values are never shown;
+- what the site stores on your computer, by type;
+- the permissions you gave the site, such as camera or location. You can take them back;
+- **Clear site data**, to remove everything the site stored.
+
+## Filter lists
+
+Choose lists in **Settings › Privacy & security › Ad blocking**, under **Filter lists**.
+
+| List | Default |
+|---|---|
+| EasyList (ads) | On |
+| EasyPrivacy (trackers) | On |
+| uBlock filters, Quick fixes | Off |
+| EasyList Germany, Liste FR, EasyList Spanish, EasyList Italy, EasyList Dutch | Off |
+
+The lists are downloaded the first time the browser starts, then once a day. None is
+built in: if your first start is offline, nothing is blocked until the lists arrive.
+**Update filter lists now** fetches them at once.
+
+## Scriptlets
+
+Some ads and "please turn off your ad blocker" walls need more than a filter list.
+**Remove video ads and anti-blocker walls with scriptlets**, in **Settings › Privacy &
+security › Ad blocking**, deals with many of them. It is off by default.
+
+When you turn it on, the browser downloads small scripts from the uBlock Origin project
+and turns on the uBlock filters and Quick fixes lists. Before that, nothing is
+downloaded and no scriptlet runs.
+
+This is not a promise that every video ad goes away. Sites change often.
+
+## SponsorBlock
+
+**Settings › Privacy & security › SponsorBlock** can skip sponsor segments in YouTube
+videos, using the community's SponsorBlock database. It is off by default. While it is
+off, nothing is sent and nothing is added to the page.
+
+## Dangerous sites
+
+The browser can refuse to open sites that a threat list names as phishing or malware.
+It then shows its own page naming the site and the list. Choose lists in **Settings ›
+Privacy & security › Security**, under **Malicious sites**:
+
+| List | Default |
+|---|---|
+| Phishing URL Blocklist | On |
+| Malicious URL Blocklist | Off |
+| HaGeZi | Off |
+
+Addresses are checked on your computer against a downloaded copy of each list. The
+address you visit is never sent anywhere for this check.
+
+## Scam protection
+
+These protections are in **Settings › Privacy & security › Security**, under **Scam
+protection**. They are on by default.
+
+| Protection | What it does |
+|---|---|
+| **Warn about addresses that imitate sites you use** | Stops a page whose address looks like a site you know (one letter changed, or letters from another alphabet that look the same). The browser shows its own page instead and offers to go back, go on, or go to the real site. |
+| **Remove commands that pages copy to run** | Some scams ask you to paste a command into a terminal. When a page puts such a command on your clipboard, the browser removes it. |
+| **Stop pages that flood you with dialogs** | If a site keeps opening pop-up messages, the browser stops showing them. |
+| **Warn when a saved password is typed on another site** | See [Passwords](/docs/browser/passwords/#warnings-about-reused-passwords). |
+
+Downloads with misleading names, such as `invoice.pdf.exe`, are marked as suspicious.
+The browser never deletes or opens them.
+
+### Escape a page that traps you
+
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>. If a page has taken the full
+screen or keeps showing messages, this takes it out of full screen, declines its
+messages and shows no more of them. The lock card opens, so you can see which site it
+is and close the tab without the page asking you to stay. This key
+cannot be changed, and no plugin can take it.
+
+## Details
+
+Scriptlet code comes only from uBlock Origin 1.77.4, at a fixed commit, and is used only
+if every file matches the reviewed SHA-256. Scriptlets run only on the sites their rules
+name, never when blocking is off for the site.
+
+What is checked by the project's tests:
+
+- The lock card lists cookie names and attributes only; cookie values are never shown.
+- The shield card shows the hosts of blocked requests, never their paths.
+- With default settings, nothing is downloaded from uBlock Origin and no scriptlet runs.
+- Checking an address against the threat lists sends nothing.
+- Only the Phishing URL Blocklist is on by default.
+- A look-alike address of a known site (your bookmarks, the sites of your saved logins
+  while unlocked, sites you visited 3 pages of in this session) is stopped before it
+  loads.
+- A page's fourth dialog within 10 seconds is not shown.
+- A download whose name puts a document, image or video extension before one that runs
+  is marked; marked downloads are never deleted, opened or run by the browser.
+
+Not claimed: that every look-alike address is recognised; that a page cannot put a
+command on the clipboard unseen; that scriptlets remove YouTube's video ads.

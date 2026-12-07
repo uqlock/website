@@ -1,0 +1,167 @@
+---
+title: Install the browser
+description: Download Nyzuri Browser for Linux, check the download, install it, keep it up to date, back up your profile or remove the browser.
+---
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Next from "../../../../components/docs/Next.astro";
+
+You can install Nyzuri Browser on a Linux computer in a few minutes. It uses the same
+engine as Chrome, so modern websites and web apps work as they should.
+
+The current release, 0.1.0-alpha.1, is an early test release. Expect rough edges, and
+keep a copy of anything important.
+
+## What you need
+
+- A 64-bit Linux computer (x86_64). There are no builds for Windows, macOS or ARM yet.
+- Debian 13, Ubuntu 24.04 or newer, or a current Fedora. On Arch and other
+  distributions, use the AppImage.
+- A normal desktop session, such as GNOME or KDE Plasma.
+
+## Download
+
+Everything is on the [releases page](https://github.com/uqlock/browser/releases). Pick
+the file for your system:
+
+| Your system | File |
+|---|---|
+| Debian 13, Ubuntu 24.04 or newer | `nyzuri-browser-0.1.0-alpha.1-x86_64.deb` |
+| Fedora | `nyzuri-browser-0.1.0-alpha.1-x86_64.rpm` |
+| Arch and anything else | `nyzuri-browser-0.1.0-alpha.1-x86_64.AppImage` |
+
+The `.tar.zst` archive on the same page is for people who package software for a
+distribution. There is no AUR package yet.
+
+### Check the download
+
+This makes sure the file arrived complete and unchanged. Download `SHA256SUMS` from the
+same page into the same folder, open a terminal in that folder and run:
+
+```sh title="terminal"
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Your file should be listed with `OK`. If it says `FAILED`, delete it and download it
+again.
+
+## Install
+
+<Tabs>
+<TabItem label="Debian and Ubuntu">
+
+```sh title="terminal"
+sudo apt install ./nyzuri-browser-0.1.0-alpha.1-x86_64.deb
+```
+
+Debian 12 is too old for this package. Use the AppImage there.
+
+</TabItem>
+<TabItem label="Fedora">
+
+```sh title="terminal"
+sudo dnf install ./nyzuri-browser-0.1.0-alpha.1-x86_64.rpm
+```
+
+</TabItem>
+<TabItem label="AppImage">
+
+<Steps>
+
+1. Make the file runnable and start it:
+
+   ```sh title="terminal"
+   chmod +x nyzuri-browser-0.1.0-alpha.1-x86_64.AppImage
+   ./nyzuri-browser-0.1.0-alpha.1-x86_64.AppImage
+   ```
+
+2. It offers to install itself. Choose how updates should arrive (see
+   [Updates](#updates)) and type your administrator password.
+
+3. Start the browser from your applications menu.
+
+</Steps>
+
+If the AppImage does not start at all, install your distribution's `fuse3` package and
+try again.
+
+**Run without installing** is also offered on some systems. The browser then keeps its
+data in a separate profile and does not update itself. On Ubuntu 24.04 and newer this
+choice is not offered: the AppImage always installs, with silent updates.
+
+</TabItem>
+</Tabs>
+
+Every package puts the browser in `/opt/nyzuri-browser`, adds it to your applications
+menu, and adds the `nyzuri-browser` command for the terminal.
+
+## Updates
+
+Once a day the browser checks whether a new release is out. You can turn this off in
+**Settings › Privacy & security › Privacy**.
+
+What happens next depends on how you installed:
+
+| Installed from | What happens |
+|---|---|
+| AppImage | You choose, in **Settings › Privacy & security › Privacy**. **Silent**: new releases install by themselves once a day. **Download and ask**: the browser tells you, and installs when you click **Update now**. **Notify only**: the browser just tells you. Restart the browser to use a new release. |
+| `.deb` or `.rpm` | The browser tells you about a new release. Download the new package and install it the same way as the first one. |
+
+**Release channels** <Next /> Builds come in three channels: stable, beta and nightly.
+Each copy follows the channel it was built for.
+
+## Where your data is kept
+
+Your profile holds your settings, saved passwords, open tabs and containers. It is in
+`~/.local/share/nyzuri-browser`, or in `$XDG_DATA_HOME/nyzuri-browser` if you set that
+variable.
+
+Do not go back to an older release after a newer one has opened your profile. The older
+one refuses to open it.
+
+## Back up your profile
+
+The easiest way is inside the browser: **Settings › Import & backups › Back up &
+restore**, then **Export**. You protect the backup with your recovery code or with a
+passphrase of at least 12 characters.
+
+You can also copy the whole profile folder while the browser is closed:
+
+```sh title="terminal"
+tar -C ~/.local/share -czf ~/browser-profile-$(date +%F).tar.gz nyzuri-browser
+```
+
+Keep that copy private. Saved passwords stay encrypted inside it, but the rest of your
+profile is in it too.
+
+## Remove the browser
+
+| Installed from | How to remove it |
+|---|---|
+| AppImage | **Settings › Privacy & security › Privacy**, under the update check: **Uninstall**. |
+| `.deb` | `sudo apt remove nyzuri-browser` |
+| `.rpm` | `sudo dnf remove nyzuri-browser` |
+
+This removes the program, not your profile. Delete `~/.local/share/nyzuri-browser`
+yourself if you want your data gone too.
+
+## Details
+
+What the browser expects from the system, for people who want to check:
+
+- Linux 5.3 or newer, with a systemd user session.
+- Installed packages keep web pages apart from your system with a setuid sandbox
+  helper. Running without installing needs unprivileged user namespaces instead, which
+  Ubuntu 24.04 and newer restrict.
+- `xdg-desktop-portal` with a file chooser backend. Without one, "Open" and "Save as"
+  dialogs are cancelled with a message.
+- Background tabs are put to sleep on every system. Compressing them in memory also
+  needs cgroup v2 and zram as the only swap.
+- Security keys need `libfido2`, which is optional. Unlocking with the computer's TPM
+  needs access to `/dev/tpmrm0` (see [Passwords](/docs/browser/passwords/)).
+- A profile from the browser's earlier working name, `northlight-browser`, is moved to
+  the new place automatically.
+- The daily update check is two requests to `updates.uqlock.com`, for the signed list
+  of releases and its signature. They carry no cookie, no browser name and no version
+  number. Silent updates are installed by a system task running as administrator, not
+  by the browser. Every connection the browser makes on its own is listed on
+  [Privacy](/docs/browser/privacy/).

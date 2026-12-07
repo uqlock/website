@@ -1,0 +1,61 @@
+---
+title: First start
+description: Set up saved passwords, bring in what you use from another browser, pick a look and choose which tabs come back, the first time you open the browser.
+---
+import { Steps } from "@astrojs/starlight/components";
+import Aside from "../../../../components/docs/Aside.astro";
+
+The first time you open the browser, a short welcome guides you through a few choices.
+Each one can wait: **Skip** works at every step, and everything is also in **Settings**
+later. The welcome appears only once, on a new profile.
+
+## The steps
+
+<Steps>
+
+1. **Welcome.** Click **Get started**.
+
+2. **Saved passwords.** Choose how you will unlock your saved passwords: a password, a
+   security key you touch, or this computer's TPM chip with a PIN. A recovery code is
+   made at the same time and shown once. Write it down and keep it somewhere safe. Click
+   **Not now** to do this later. See [Passwords](/docs/browser/passwords/).
+
+3. **Bring what you use from another browser.** The browser looks for other browsers on
+   this computer. Pick one and choose what to bring: bookmarks, passwords, open tabs,
+   cookies and some settings. Nothing is read until you review it. Close the other
+   browser first.
+
+4. **Theme and layout.** Pick a theme, light or dark, and where the sidebar and the
+   address bar go. Each choice applies as you make it. See
+   [Themes and layout](/docs/browser/themes/).
+
+5. **Tabs at start.** Choose which tabs come back when you open the browser again: at
+   every start, after a crash only, or never. See
+   [Tabs](/docs/browser/tabs/#reopen-your-tabs-next-time).
+
+6. **Blocked by default.** A summary of what the browser does for you without asking:
+   it blocks ads and trackers, warns about known phishing sites, refuses cookies from
+   sites embedded in a page, asks sites not to sell your data, and removes tracking tags
+   from links. The one choice on this page, **scriptlets**, is off. It downloads code
+   from another project to deal with harder ads; see
+   [Blocking](/docs/browser/blocking/#scriptlets).
+
+7. Click **Start browsing**.
+
+</Steps>
+
+## Changing your mind later
+
+| Step | Where to find it later |
+|---|---|
+| Saved passwords | **Settings › Privacy & security › Passwords & keys** |
+| Import | **Settings › Import & backups › Import** |
+| Theme and layout | **Settings › Appearance › Themes** and **Layout** |
+| Tabs at start | **Settings › General › Startup** |
+| Blocking and privacy | **Settings › Privacy & security** |
+
+<Aside type="note" title="Imported passwords and cookies">
+Imported passwords are saved encrypted, like the ones you save yourself. If you
+already saved a password for the same site and user name here, yours is kept. Imported
+cookies keep you signed in to some sites, but many sign-ins do not survive the move.
+</Aside>

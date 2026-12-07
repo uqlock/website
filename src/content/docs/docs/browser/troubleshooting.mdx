@@ -1,0 +1,103 @@
+---
+title: Troubleshooting
+description: Fix common problems, from a browser that does not start to videos that will not play, file dialogs that close, or sleeping tabs that use more memory than expected.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+
+Find your problem below. If it is not here, or the fix does not help,
+[report it](/docs/browser/reporting-issues/).
+
+## The browser does not start
+
+**The AppImage does nothing.** Install your distribution's `fuse3` package and try
+again.
+
+**It says it cannot protect web pages (the sandbox does not start).** The browser
+refuses to run without the protection that keeps web pages apart from your system. This
+happens when you run the AppImage without installing it on a system that restricts this
+protection, such as Ubuntu 24.04 and newer. Install the browser instead: start the
+AppImage and accept the offer to install, or use the `.deb` or `.rpm` package. Never
+try to turn the protection off.
+
+**It says a newer build used this profile.** You started an older release after a newer
+one had opened your profile. Install the newer release again. If you need the older
+one, give it a separate test profile (see [below](#try-a-fresh-profile)).
+
+## The browser starts in safe mode
+
+After three failed starts within 15 minutes, the browser starts in safe mode: no plugin
+changes its interface and no theme changes its layout. The window tells you this
+happened. When the problem is fixed, click **Start normally next time**.
+
+To start in safe mode yourself, run `nyzuri-browser --safe-mode` in a terminal.
+
+## The browser says it restored a file
+
+The browser keeps recent copies of its settings files. If one is damaged when the
+browser starts, it puts back the newest good copy and tells you. The damaged file is
+kept in the profile's `backups/broken/` folder.
+
+## A video will not play
+
+Streaming services that protect their videos with DRM, such as Netflix and similar
+services, cannot play in this browser. The browser does not install the module they
+need.
+
+{/* TODO(codecs): say whether H.264 and AAC play in the release build */}
+
+## "Open" and "Save as" dialogs close at once
+
+The browser asks your desktop to show file dialogs. That needs `xdg-desktop-portal` and
+a file chooser for your desktop (for example `xdg-desktop-portal-gtk`,
+`xdg-desktop-portal-gnome` or `xdg-desktop-portal-kde`). Install them and log out and
+back in. Until then, the browser cancels the dialog and shows a message.
+
+## Screen sharing does not work on Wayland
+
+In the current release, sharing your screen in a video call is refused in Wayland
+sessions. The site's lock card says "screen sharing is not available in Wayland sessions
+yet".
+
+## Sleeping tabs still use memory
+
+Background tabs are always put to sleep, on every system. Squeezing their memory
+further needs a system set up for it. On other systems, sleeping tabs keep more memory
+until they are unloaded. Nothing breaks; the browser just saves less. What the system
+needs is in [Details](#details).
+
+## The TPM cannot be used for saved passwords
+
+A card in the browser explains what is missing and offers **Grant access**. Your system
+asks for the administrator password in its own window. Then log out and back in once.
+See [Passwords](/docs/browser/passwords/#unlocking-with-the-tpm).
+
+## Updates are not found
+
+Open **Settings › Privacy & security › Privacy** and click **Check now**. If the check
+fails, the update section shows why. Check your internet connection: the browser needs
+to reach `updates.uqlock.com`. If you block that site on purpose, turn off **Check for
+updates** there.
+
+## Try a fresh profile
+
+To find out whether a problem comes from your profile or from the browser, start it once
+with an empty, throwaway profile:
+
+```sh title="terminal"
+nyzuri-browser --user-data-dir="$(mktemp -d)"
+```
+
+Nothing from your normal profile is used, and your normal profile is not touched.
+
+<Aside type="note" title="After a crash">
+Crash reports from the system's crash handler stay on your computer. You can list
+today's with `coredumpctl list --since today`. Never attach a crash dump to a report: it
+holds the pages you had open, cookies and possibly passwords. Paste only the short
+summary; see [Reporting issues](/docs/browser/reporting-issues/#a-crash).
+</Aside>
+
+## Details
+
+Compressing background tabs needs cgroup v2 and zram as the only swap. Without them,
+tabs are only frozen and unloaded. The diagnostics report in **Settings › Advanced ›
+Diagnostics** shows what your system offers.
