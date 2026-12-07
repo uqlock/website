@@ -1,29 +1,57 @@
 # Nyzuri Browser website
 
 The website of [Nyzuri Browser](https://github.com/uqlock/browser): what it is, downloads,
-the official marketplace's plugins by downloads, and a start for plugin authors.
+the official marketplace's plugins by downloads with a page for each, and a start for
+plugin authors.
 
-The pages are static HTML and CSS with no script. Release data and download counts are
-read once, when the site is built, from the GitHub API, so visitors' browsers ask
-nothing of GitHub; the counts are as of the last build, and the footer says when that
-was.
+The site is built with [Astro](https://astro.build) into static files (`dist/`). Release
+data, download counts and the marketplace's plugins are read once, when the site is
+built, from GitHub, so visitors' browsers ask nothing of GitHub or anyone else: no
+CDN, analytics, remote fonts or embeds. The counts are as of the last build, and the
+footer says when that was.
 
 ## Build
 
-Needs Node.js 22.12 or newer; there are no dependencies.
+Needs Node.js 22.23.4 or newer (Astro 7's minimum).
 
 ```sh
 npm ci
-npm test               # the data checks and the page rendering
-npm run build          # dist/, the site to deploy
-npm run check          # static checks of dist/: links, no scripts, the policy
+npm test               # the data checks, the formatting helpers and builds from fixture data
+npm run build          # dist/, the site to deploy (reads GitHub)
+npm run check          # static checks of dist/: links, ids, no inline code, the policy
+npm run dev            # a local server with live reload
+npm run preview        # serves dist/ as built
 ```
 
-`GITHUB_TOKEN`, if set, raises the GitHub API's rate limit; without it a few builds an
-hour work.
+`GITHUB_TOKEN`, if set, raises the GitHub API's rate limit (60 requests an hour without
+it; a build makes about ten). Locally: `GITHUB_TOKEN=$(gh auth token) npm run build`. A
+token with no scopes, or read-only access to public repositories, is enough.
 
-A failure to read the data stops the build: a page is never built on data that is
-missing or did not pass its checks.
+A failure to read or verify the data stops the build: a page is never built on data that
+is missing or did not pass its checks. Tests build from fixture data instead
+(`SITE_DATA_FIXTURE`, set only by `test/site.test.mjs`).
+
+Astro's telemetry is turned off in every npm script (`ASTRO_TELEMETRY_DISABLED=1`).
+
+## Layout
+
+- `src/pages/`: the home page, `download`, `marketplace` (and one page per plugin under
+  `marketplace/<id>/`, with the icon from its package), `developers`, `404`, `robots.txt`
+  and `data.json` (the data the build used, without icons).
+- `src/layouts/Base.astro`: the head, the navigation and the footer of every page.
+- `src/lib/`: the data, read once per build (`site-data.mjs`), and how pages write sizes,
+  counts, dates and plugin capabilities (`format.mjs`).
+- `scripts/data.mjs`: reads GitHub releases and the official marketplace, and verifies
+  them (see below).
+- `public/assets/`: the design system's files, copied unedited; `public/css/` the site's
+  own styles; `public/img/` screenshots of the browser; `public/fonts/` the self-hosted
+  fonts with their licences.
+- `public/_headers`: the Content-Security-Policy and other headers. Every page also
+  states the policy in a meta tag (all but `frame-ancestors`, which only a header can
+  carry); `npm run check` fails if the two differ, or if a page has an inline script,
+  style or event handler.
+- `site.config.json`: the site's address (`siteUrl`, used for canonical links, share
+  tags and the sitemap), the repositories and the marketplace's key.
 
 ## The marketplace
 
@@ -32,16 +60,42 @@ The build reads `index.json` and `index.json.sig` from the official marketplace
 says so. Once there is one, it is shown only if its signature verifies with the key in
 `officialKey` (the marketplace's public key, 64 hex digits, the same the browser has
 compiled in), the index names that key, and it has not expired; any other index stops
-the build. Downloads are those of the release assets of `registryRepo` named
-`<id>-<version>.nlplugin`, summed over versions.
+the build. Each listed package is downloaded from where the browser would fetch it and
+must match the index's size and SHA-256; its manifest gives the plugin's homepage, the
+capabilities it asks for and its icon. Downloads are those of the release assets of
+`registryRepo` named `<id>-<version>.nlplugin`, summed over versions.
 
-## Deploying
+## Deploying on Cloudflare Pages
 
-`dist/` is the whole site, including `_headers`, which hosts such as Cloudflare Pages
-read. Download counts change only when the site is built again, so deploy on a schedule
-(daily, for example) as well as on pushes.
+Create a Pages project connected to this repository (Workers & Pages, Create, Pages,
+Connect to Git) with:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Astro (or None) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | (empty) |
+| Environment variable `NODE_VERSION` | `24` (at least 22.23.4) |
+| Environment variable `GITHUB_TOKEN` | optional, a read-only token (encrypted) |
+
+`dist/` holds `_headers` and `_redirects` (the old `.html` addresses), which Pages
+applies. Add the custom domain under the project's Custom domains, and set `siteUrl` in
+`site.config.json` to it.
+
+Download counts change only when the site is built again, so it is also rebuilt daily:
+
+1. In the Pages project, Settings, Builds, Deploy hooks: add a hook for the `main` branch
+   and copy its URL.
+2. In this repository on GitHub, Settings, Secrets and variables, Actions: add a
+   repository secret `CLOUDFLARE_DEPLOY_HOOK_URL` with that URL.
+
+`.github/workflows/rebuild.yml` then asks Pages for a build every day at 05:17 UTC (and
+on demand from the Actions tab). Without the secret the workflow fails and says so.
 
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT) at your option.
+[MIT license](LICENSE-MIT) at your option. The fonts are under the SIL Open Font
+License 1.1 (`public/fonts/OFL-*.txt`); the interface icons in `public/assets/icons/`
+are Lucide's, under the ISC license (`icons-credits.json`).
