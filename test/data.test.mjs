@@ -89,12 +89,24 @@ test("an expired index is refused", () => {
   assert.throws(() => checkIndex(bytes, signature, hex, Date.parse("2027-03-01T00:00:00Z")), /expired/);
 });
 
+test("a format 2 index names where its packages are, tree or GitHub releases", () => {
+  const { hex, privateKey } = keyPair();
+  for (const packages of ["tree", "github-releases"]) {
+    const { bytes, signature } = signed(index(hex, { format: 2, packages }), privateKey);
+    assert.equal(checkIndex(bytes, signature, hex, NOW).plugins.length, 1, packages);
+  }
+});
+
 test("unknown, missing and malformed fields are refused", () => {
   const { hex, privateKey } = keyPair();
   const base = index(hex);
   const cases = [
     [{ extra: 1 }, /unknown field/],
-    [{ format: 2 }, /format/],
+    [{ format: 3 }, /format/],
+    [{ format: "2" }, /format/],
+    [{ format: 2 }, /lacks packages/],
+    [{ format: 2, packages: "ftp" }, /packages is "ftp"/],
+    [{ packages: "tree" }, /unknown field "packages"/],
     [{ serial: 0 }, /serial/],
     [{ serial: 1.5 }, /serial/],
     [{ generated: "2026-12-01" }, /generated/],

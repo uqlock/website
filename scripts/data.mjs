@@ -19,6 +19,9 @@ const MAX_SERIAL = 2 ** 53 - 1;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const HEX_KEY = /^[0-9a-f]{64}$/;
 const INDEX_FIELDS = ["format", "name", "key", "serial", "generated", "expires", "plugins"];
+/** Format 2 adds where the packages are (ADR 0076); format 1 keeps them in the tree. */
+const INDEX_FIELDS_2 = [...INDEX_FIELDS, "packages"];
+const PACKAGE_LOCATIONS = ["tree", "github-releases"];
 const ENTRY_FIELDS = ["id", "name", "description", "publisher", "key", "version", "sha256", "size"];
 
 /** Fails with `message`: the build stops rather than show a page built on bad data. */
@@ -76,8 +79,13 @@ export function checkIndex(indexBytes, signature, pinnedKeyHex, now) {
   } catch (e) {
     refuse(`not UTF-8 JSON: ${e.message}`);
   }
-  exactFields(index, INDEX_FIELDS, "the index");
-  if (index.format !== 1) refuse(`format ${index.format} is not 1`);
+  if (index === null || typeof index !== "object" || ![1, 2].includes(index.format)) {
+    refuse(`format ${JSON.stringify(index?.format)} is not 1 or 2`);
+  }
+  exactFields(index, index.format === 2 ? INDEX_FIELDS_2 : INDEX_FIELDS, "the index");
+  if (index.format === 2 && !PACKAGE_LOCATIONS.includes(index.packages)) {
+    refuse(`packages is ${JSON.stringify(index.packages)}, not one of ${PACKAGE_LOCATIONS.join(", ")}`);
+  }
   if (index.key !== pinnedKeyHex) refuse("its key is not the pinned key");
   if (!Number.isInteger(index.serial) || index.serial < 1 || index.serial > MAX_SERIAL) {
     refuse("serial is not a positive integer");
