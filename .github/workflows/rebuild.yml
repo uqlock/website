@@ -1,0 +1,26 @@
+name: Daily rebuild
+
+# Download counts and the marketplace's plugins are read when the site is built, so
+# Cloudflare Pages builds it again every day through a deploy hook.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    name: Trigger a Cloudflare Pages build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Call the deploy hook
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "error: the repository secret CLOUDFLARE_DEPLOY_HOOK_URL is not set" >&2
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 30 -X POST "$HOOK"
