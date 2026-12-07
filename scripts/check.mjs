@@ -6,6 +6,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { policyOf } from "../src/integrations/docs-policy.mjs";
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
 // Folders whose names start with a dot (a checker's scratch files) are not part of the site.
@@ -17,10 +18,23 @@ const files = new Set(
 const problems = [];
 
 // The policy the headers send; a meta tag cannot carry frame-ancestors, so pages state the rest.
+// The documentation (/docs/*) and its search index (/pagefind/*) have a policy of their own,
+// which also allows Pagefind's WebAssembly (compiled in a worker, which takes the policy of
+// its own script's response); each rule detaches the site-wide header first.
 const headers = await readFile(path.join(dist, "_headers"), "utf8");
-const headerPolicy = headers.match(/Content-Security-Policy: (.+)/)?.[1];
-if (!headerPolicy) problems.push("_headers sends no Content-Security-Policy");
-const pagePolicy = headerPolicy?.replace(/;\s*frame-ancestors 'none'/, "");
+const metaPolicy = (rule) => {
+  try {
+    return policyOf(headers, rule).replace(/;\s*frame-ancestors 'none'/, "");
+  } catch (error) {
+    problems.push(error.message);
+  }
+};
+const sitePolicy = metaPolicy("/*");
+const docsPolicy = metaPolicy("/docs/*");
+for (const rule of ["/docs/*", "/pagefind/*"]) {
+  if (!headers.includes(`\n${rule}\n  ! Content-Security-Policy\n`)) problems.push(`_headers: the ${rule} rule does not detach the site-wide Content-Security-Policy first`);
+  else if (metaPolicy(rule) !== docsPolicy) problems.push(`_headers: the ${rule} policy differs from the /docs/* one`);
+}
 
 /** The file a site path names: `/a/` is `a/index.html`. */
 function fileOf(urlPath) {
@@ -39,7 +53,7 @@ for (const [file, html] of pages) {
   if (!/^<!DOCTYPE html>/i.test(html)) where("does not start with <!DOCTYPE html>");
   const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1]?.replaceAll("&#39;", "'");
   if (!meta) where("has no Content-Security-Policy meta tag");
-  else if (meta !== pagePolicy) where(`its Content-Security-Policy differs from _headers: ${meta}`);
+  else if (meta !== (file.startsWith("docs/") ? docsPolicy : sitePolicy)) where(`its Content-Security-Policy differs from _headers: ${meta}`);
   for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
     if (/type="application\/ld\+json"/.test(tag)) continue;
     if (!/\ssrc="\/[^/]/.test(tag)) where(`runs an inline or remote script: ${tag}`);
@@ -77,7 +91,7 @@ for (const file of [...files].filter((f) => f.endsWith(".css"))) {
   if (/@import\s+(url\()?["']?https?:/i.test(css)) problems.push(`${file}: imports a remote stylesheet`);
 }
 
-for (const required of ["index.html", "download/index.html", "marketplace/index.html", "developers/index.html", "404.html", "_headers", "robots.txt", "sitemap-index.xml", "data.json", "share.jpg"]) {
+for (const required of ["index.html", "download/index.html", "marketplace/index.html", "developers/index.html", "404.html", "docs/index.html", "docs/plugins/publish/index.html", "pagefind/pagefind.js", "_headers", "robots.txt", "sitemap-index.xml", "data.json", "share.jpg"]) {
   if (!files.has(required)) problems.push(`${required} is missing`);
 }
 

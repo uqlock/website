@@ -38,7 +38,15 @@ Astro's telemetry is turned off in every npm script (`ASTRO_TELEMETRY_DISABLED=1
 - `src/pages/`: the home page, `download`, `marketplace` (and one page per plugin under
   `marketplace/<id>/`, with the icon from its package), `developers`, `404`, `robots.txt`
   and `data.json` (the data the build used, without icons).
-- `src/layouts/Base.astro`: the head, the navigation and the footer of every page.
+- `src/content/docs/docs/`: the documentation under `/docs/`, built with
+  [Starlight](https://starlight.astro.build) (navigation in `src/docs-sidebar.mjs`, look
+  in `src/styles/docs.css`, search by Pagefind, built into `/pagefind/`).
+  `src/integrations/docs-policy.mjs` moves the scripts and `style` attributes Starlight
+  writes inline into files, so the docs keep the same policy as the rest of the site,
+  with one addition: `'wasm-unsafe-eval'`, which Pagefind's WebAssembly needs (the
+  `/docs/*` and `/pagefind/*` rules of `public/_headers`).
+- `src/layouts/Base.astro`: the head, the navigation and the footer of every page but
+  the docs.
 - `src/lib/`: the data, read once per build (`site-data.mjs`), and how pages write sizes,
   counts, dates and plugin capabilities (`format.mjs`).
 - `scripts/data.mjs`: reads GitHub releases and the official marketplace, and verifies

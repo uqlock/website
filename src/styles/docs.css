@@ -1,0 +1,336 @@
+/*
+ * The documentation's look: Starlight's custom properties set to the Nyzuri palette, and
+ * a few rules for the pieces Starlight leaves plain. Only /docs/ loads this file.
+ *
+ * Contrast (WCAG 2): body text #C9C8C3 on #1C1C1E is 10.9:1, #3A3A3F on #F6F5F2 is
+ * 10.1:1; muted text at least 6:1 in both; links #93B2EC on #1C1C1E 7.96:1 and
+ * #3F66AE on #F6F5F2 5.17:1. #4F7FD9 fails 4.5:1 as text on both grounds (4.35 and
+ * 3.59), so it is used only for fills, borders and marks.
+ */
+
+/* The site's self-hosted fonts (public/fonts/fonts.css); change the families here only. */
+:root {
+  --docs-font-text: "Familjen Grotesk", system-ui, sans-serif;
+  --docs-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --sl-font: var(--docs-font-text);
+  --sl-font-mono: var(--docs-font-mono);
+}
+
+/* Dark, the default. */
+:root {
+  --nz-ground: #1c1c1e;
+  --nz-raised: #232326;
+  --nz-sunk: #18181a;
+  --nz-line: #2e2e33;
+  --nz-arc-outer: #3f66ae;
+  --nz-arc-middle: #4f7fd9;
+  --nz-arc-inner: #7ba0e5;
+
+  --sl-color-white: #f6f5f2;
+  --sl-color-gray-1: #e6e5e1;
+  --sl-color-gray-2: #c9c8c3;
+  --sl-color-gray-3: #a3a3a8;
+  --sl-color-gray-4: #6e6e74;
+  --sl-color-gray-5: #3a3a3f;
+  --sl-color-gray-6: #232326;
+  --sl-color-black: #1c1c1e;
+
+  --sl-color-accent-low: #1e2b47;
+  --sl-color-accent: #4f7fd9;
+  --sl-color-accent-high: #93b2ec;
+
+  --sl-color-bg-nav: var(--nz-ground);
+  --sl-color-bg-sidebar: var(--nz-ground);
+  --sl-color-bg-inline-code: var(--nz-raised);
+  --sl-color-hairline: var(--nz-line);
+  --sl-color-hairline-light: var(--nz-line);
+  --sl-color-hairline-shade: var(--nz-line);
+  --sl-color-backdrop-overlay: rgb(12 12 14 / 0.72);
+
+  --sl-line-height: 1.7;
+  --sl-text-body: 1rem;
+  --sl-text-code: 0.875rem;
+  --sl-content-width: 46rem;
+  --sl-sidebar-width: 17.5rem;
+  --sl-nav-height: 3.5rem;
+}
+
+:root[data-theme="light"] {
+  --nz-ground: #f6f5f2;
+  --nz-raised: #ecebe6;
+  --nz-sunk: #fbfaf8;
+  --nz-line: #dedcd5;
+  --nz-arc-outer: #3f66ae;
+  --nz-arc-middle: #4f7fd9;
+  --nz-arc-inner: #7ba0e5;
+
+  --sl-color-white: #1c1c1e;
+  --sl-color-gray-1: #26262a;
+  --sl-color-gray-2: #3a3a3f;
+  --sl-color-gray-3: #55555b;
+  --sl-color-gray-4: #8a8a90;
+  --sl-color-gray-5: #d3d1ca;
+  --sl-color-gray-6: #ecebe6;
+  --sl-color-gray-7: #f1f0ec;
+  --sl-color-black: #f6f5f2;
+
+  --sl-color-accent-low: #dce6fa;
+  --sl-color-accent: #3f66ae;
+  --sl-color-accent-high: #2f4f8c;
+  --sl-color-text-accent: #3f66ae;
+
+  --sl-color-bg-nav: var(--nz-ground);
+  --sl-color-bg-sidebar: var(--nz-ground);
+  --sl-color-bg-inline-code: var(--nz-raised);
+  --sl-color-hairline: var(--nz-line);
+  --sl-color-hairline-light: var(--nz-line);
+  --sl-color-hairline-shade: var(--nz-line);
+  --sl-color-backdrop-overlay: rgb(28 28 30 / 0.4);
+}
+
+@media (min-width: 50em) {
+  :root {
+    --sl-nav-height: 3.75rem;
+    --sl-text-h1: 2.5rem;
+    --sl-text-h2: 1.625rem;
+    --sl-text-h3: 1.25rem;
+    --sl-text-h4: 1.0625rem;
+  }
+}
+@media (max-width: 49.99em) {
+  :root {
+    --sl-text-h1: 2rem;
+    --sl-text-h2: 1.5rem;
+    --sl-text-h3: 1.1875rem;
+    --sl-text-h4: 1.0625rem;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--sl-color-accent) 40%, transparent);
+}
+
+/* Header: the mark, then "Docs", separated by a hairline. */
+.nz-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.nz-title a {
+  text-decoration: none;
+}
+.nz-title__home {
+  display: flex;
+  color: var(--sl-color-white);
+  border-radius: 0.25rem;
+}
+.nz-title__mark {
+  height: 1.5rem;
+  width: auto;
+  display: block;
+}
+.nz-arc--outer { stroke: var(--nz-arc-outer); }
+.nz-arc--middle { stroke: var(--nz-arc-middle); }
+.nz-arc--inner { stroke: var(--nz-arc-inner); }
+.nz-title__docs {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  font-weight: 500;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--sl-color-gray-5);
+  line-height: 1.25rem;
+}
+.nz-title__docs:hover {
+  color: var(--sl-color-white);
+}
+header.header {
+  border-bottom: 1px solid var(--sl-color-hairline);
+  backdrop-filter: none;
+}
+
+/* Sidebar: quieter group labels, a clear current page. */
+#starlight__sidebar .group-label .large {
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+#starlight__sidebar a {
+  font-size: var(--sl-text-sm);
+  padding-block: 0.3rem;
+  border-radius: 0.375rem;
+}
+#starlight__sidebar a[aria-current="page"],
+#starlight__sidebar a[aria-current="page"]:hover,
+#starlight__sidebar a[aria-current="page"]:focus {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+/* Page title and body. */
+.content-panel h1#_top {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--sl-color-white);
+}
+.sl-markdown-content :is(h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--sl-color-white);
+}
+.sl-markdown-content h2 {
+  padding-top: 0.5rem;
+}
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-text-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: currentColor;
+}
+.sl-markdown-content :not(pre) > code {
+  font-size: 0.875em;
+  padding: 0.1em 0.35em;
+  border-radius: 0.3rem;
+  border: 1px solid var(--nz-line);
+  color: var(--sl-color-gray-1);
+}
+.sl-markdown-content kbd {
+  font-family: var(--docs-font-mono);
+  font-size: 0.8125em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--sl-color-gray-5);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  background: var(--nz-raised);
+  color: var(--sl-color-gray-1);
+  white-space: nowrap;
+}
+
+/* Tables: dense, with a header row and hairlines, scrolling sideways on narrow screens. */
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+  line-height: 1.55;
+  border-collapse: collapse;
+}
+.sl-markdown-content :is(th, td) {
+  border: none;
+  border-bottom: 1px solid var(--nz-line);
+  padding: 0.55rem 0.9rem 0.55rem 0;
+  vertical-align: top;
+}
+.sl-markdown-content th {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: none;
+}
+.sl-markdown-content tr:nth-child(2n) {
+  background: none;
+}
+.sl-markdown-content td code {
+  white-space: nowrap;
+}
+
+/* Asides: a coloured rule on the left instead of a filled box. */
+.starlight-aside {
+  border-inline-start-width: 3px;
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--nz-raised);
+}
+.starlight-aside--note {
+  border-color: var(--sl-color-accent);
+}
+.starlight-aside__title {
+  font-size: var(--sl-text-sm);
+}
+
+/* Link cards on the landing page and at the end of guides. */
+.sl-link-card {
+  border-radius: 0.75rem;
+  border-color: var(--nz-line);
+  background: var(--nz-raised);
+  box-shadow: none;
+  transition: border-color 120ms ease;
+}
+.sl-link-card:hover {
+  border-color: var(--sl-color-accent);
+  background: var(--nz-raised);
+}
+.card {
+  border-radius: 0.75rem;
+  border-color: var(--nz-line);
+  background: var(--nz-raised);
+}
+
+/* The "Next release" mark. */
+.nz-next {
+  display: inline-block;
+  vertical-align: 0.15em;
+  margin-inline: 0.35em;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 70%, transparent);
+  color: var(--sl-color-text-accent);
+  font-family: var(--docs-font-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+:is(h1, h2, h3, h4) .nz-next {
+  font-size: 0.75rem;
+  vertical-align: 0.3em;
+}
+.sl-badge {
+  font-family: var(--docs-font-text);
+}
+
+/* Screenshots: framed, never wider than the column. */
+.sl-markdown-content figure.shot {
+  margin-block: 1.5rem;
+}
+.sl-markdown-content figure.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.625rem;
+  border: 1px solid var(--nz-line);
+}
+.sl-markdown-content figure.shot figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
+
+/* Landing: a short lead under the title. */
+.nz-lead {
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-gray-2);
+  max-width: 40rem;
+}
+
+/* Search: match the header. */
+site-search button[data-open-modal] {
+  border-radius: 0.5rem;
+  background: var(--nz-raised);
+  border-color: var(--nz-line);
+}
+
+/* Prev and next links at the foot of each page. */
+.pagination-links a {
+  border-radius: 0.75rem;
+  border-color: var(--nz-line);
+  box-shadow: none;
+}
+.pagination-links a:hover {
+  border-color: var(--sl-color-accent);
+}
