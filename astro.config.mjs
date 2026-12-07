@@ -33,7 +33,31 @@ export default defineConfig({
       // The site's own 404 page stays the only one.
       disable404Route: true,
       favicon: "/brand/nyzuri-icon-dark.svg",
-      head: [{ tag: "link", attrs: { rel: "stylesheet", href: "/fonts/fonts.css" } }],
+      // The fonts are preloaded, as on the other pages: found only through fonts.css,
+      // they arrived after the first paint and their swap shifted the layout.
+      head: [
+        {
+          tag: "link",
+          attrs: {
+            rel: "preload",
+            href: "/fonts/familjen-grotesk-latin-wght.woff2",
+            as: "font",
+            type: "font/woff2",
+            crossorigin: true,
+          },
+        },
+        {
+          tag: "link",
+          attrs: {
+            rel: "preload",
+            href: "/fonts/ibm-plex-mono-latin-400.woff2",
+            as: "font",
+            type: "font/woff2",
+            crossorigin: true,
+          },
+        },
+        { tag: "link", attrs: { rel: "stylesheet", href: "/fonts/fonts.css" } },
+      ],
       customCss: ["./src/styles/docs.css"],
       components: { SiteTitle: "./src/components/docs/SiteTitle.astro" },
       social: [{ icon: "github", label: "Source on GitHub", href: "https://github.com/uqlock/browser" }],
