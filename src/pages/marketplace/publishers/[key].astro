@@ -1,0 +1,49 @@
+---
+// One page per publisher key in the official index: the names its packages state, the
+// key's fingerprint as the browser shows it, and its plugins. A key, not a name, is the
+// publisher: two keys that state the same name get two pages.
+import Base from "../../../layouts/Base.astro";
+import PluginCard from "../../../components/PluginCard.astro";
+import { siteData, site } from "../../../lib/site-data.mjs";
+import { counted, fingerprint, publishers } from "../../../lib/format.mjs";
+
+export async function getStaticPaths() {
+  const data = await siteData();
+  return publishers(data.marketplace?.plugins ?? []).map((publisher) => ({ params: { key: publisher.key }, props: { publisher } }));
+}
+
+const { publisher } = Astro.props;
+const names = publisher.names.join(", ");
+const official = publisher.key === site.uqlockPublisherKey;
+---
+<Base
+  title={`${names}: plugins for Nyzuri Browser`}
+  description={`Plugins for Nyzuri Browser signed with the publisher key ${fingerprint(publisher.key)}, which states the name ${names}.`}
+  current="marketplace"
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="kicker"><a href="/marketplace/">Marketplace</a> · Publisher</p>
+      <h1>{names}</h1>
+      <p class="lead">{official
+        ? "This is uqLock's publisher key: plugins signed with it are published by uqLock."
+        : "A publisher listed in the official marketplace. The name is what its packages state; the key is what the browser checks."}</p>
+      <dl class="pkg shot-wide">
+        <dt>Key fingerprint</dt><dd><span class="fp">{fingerprint(publisher.key)}</span></dd>
+        <dt>In full</dt><dd><span class="fp">{fingerprint(publisher.key, { full: true })}</span></dd>
+        <dt>Plugins</dt><dd>{counted(publisher.plugins.length, "plugin")}, {counted(publisher.downloads, "download")}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="list-h">
+    <div class="wrap">
+      <h2 id="list-h" class="visually-hidden">Plugins by {names}</h2>
+      <div class="cards">{publisher.plugins.map((p) => <PluginCard plugin={p} />)}</div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import "../../../scripts/pages.ts";
+</script>

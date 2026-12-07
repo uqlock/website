@@ -9,6 +9,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { fingerprint } from "../src/lib/format.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scratch = await mkdtemp(path.join(tmpdir(), "site-test-"));
@@ -78,8 +79,14 @@ test("text from releases and the index is escaped in every page", async () => {
   // the catalog's words for a known capability, the raw name and no words for an unknown one
   assert.ok(page.includes("What you type in the address bar after its keyword or prefix, nothing else"));
   assert.ok(page.includes("HTTPS to api.example.org only"));
-  assert.match(page, /<code>made\.up<\/code><span class="caps__grade">Ungraded, optional<\/span><\/li>/);
+  assert.match(page, /Ungraded<\/span><span>made\.up<code class="cap__name">made\.up<\/code><span class="cap__opt">Optional, asked later<\/span><\/span><\/li>/);
   assert.ok(page.includes(PLUGIN.package));
+  // the publisher's page: the stated name as text, and the key's fingerprint as the browser shows it
+  const publisher = await built.read(`marketplace/publishers/${PLUGIN.key}/index.html`);
+  assert.ok(!publisher.replace(/="[^"]*"/g, '=""').includes("<b>Ltd</b>"), "the publisher page carries the publisher as markup");
+  assert.ok(publisher.includes("P&amp;Q &lt;b&gt;Ltd&lt;/b&gt;"));
+  assert.ok(publisher.includes(fingerprint(PLUGIN.key)));
+  assert.ok(page.includes(fingerprint(PLUGIN.key)));
   // no icon in the package: no icon file and no image pointing at one
   assert.ok(!built.files.includes("marketplace/com.example.hostile/icon.png"));
   assert.ok(!page.includes("/marketplace/com.example.hostile/icon.png"));
@@ -89,7 +96,7 @@ test("without an index the marketplace page says so and lists no plugin", async 
   const built = await site({ builtAt: "2026-12-07T12:00:00Z", releases: [RELEASE], marketplace: null });
   const html = await built.read("marketplace/index.html");
   assert.match(html, /No marketplace index is published yet/);
-  assert.doesNotMatch(html, /plugin-row/);
+  assert.doesNotMatch(html, /class="pcard"/);
   assert.deepEqual(built.files.filter((f) => /^marketplace\/[^/]+\/index\.html$/.test(f)), []);
 });
 
@@ -100,7 +107,7 @@ test("every page renders without releases, and the download page says there is n
   }
   const download = await built.read("download/index.html");
   assert.match(download, /No release is published yet/);
-  assert.doesNotMatch(download, /files__row/);
+  assert.doesNotMatch(download, /class="file"/);
   const home = await built.read("index.html");
   assert.doesNotMatch(home, /softwareVersion/);
 });

@@ -1,0 +1,25 @@
+---
+// A plugin in a list: its icon, name and description, who published it (the name its
+// package states, the key's fingerprint as the browser shows it), version and downloads.
+// "Published by uqLock" is decided by the publisher key, never by the stated name.
+import PluginIcon from "./PluginIcon.astro";
+import Icon from "./Icon.astro";
+import { counted, fingerprint, pluginPath, publisherPath } from "../lib/format.mjs";
+import config from "../../site.config.json";
+
+interface Props { plugin: { id: string; name: string; description: string; publisher: string; key: string; version: string; downloads: number; icon: unknown } }
+const { plugin } = Astro.props;
+const official = plugin.key === config.uqlockPublisherKey;
+---
+<article class="pcard">
+  <div class="pcard__top">
+    <PluginIcon plugin={plugin} />
+    <div>
+      <h3><a href={pluginPath(plugin.id)}>{plugin.name}</a></h3>
+      {official ? <span class="badge"><Icon name="seal" />Published by uqLock</span> : <span class="badge badge--plain">Third-party publisher</span>}
+    </div>
+  </div>
+  <p class="pcard__desc">{plugin.description}</p>
+  <p class="pcard__by"><Icon name="user" />By <a href={publisherPath(plugin.key)}>{plugin.publisher}</a> <span class="fp" title="The publisher key's fingerprint, as the browser shows it">{fingerprint(plugin.key)}</span></p>
+  <p class="pcard__meta"><span>Version {plugin.version}</span><span><Icon name="download" />{counted(plugin.downloads, "download")}</span></p>
+</article>

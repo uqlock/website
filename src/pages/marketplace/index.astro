@@ -1,70 +1,81 @@
 ---
-// Marketplace. type: software. deal: hero centred (one window rising out of a lit frame);
-// moment counter-rolls on the download figures in #plugins.
+// The official marketplace: every plugin its signed index lists (scripts/data.mjs checks
+// the signature and each package), by downloads, with who published it. Built for many
+// publishers: a publisher is a key, and "published by uqLock" means uqLock's key
+// (site.config.json), while "listed" only means the official index names it.
 import Base from "../../layouts/Base.astro";
-import Arrow from "../../components/Arrow.astro";
-import Shot from "../../components/Shot.astro";
-import PluginIcon from "../../components/PluginIcon.astro";
-import { siteData, doc } from "../../lib/site-data.mjs";
-import { count, counted, day, byDownloads, pluginPath } from "../../lib/format.mjs";
+import PluginCard from "../../components/PluginCard.astro";
+import Icon from "../../components/Icon.astro";
+import { siteData, site, doc } from "../../lib/site-data.mjs";
+import { counted, day, byDownloads, fingerprint, publishers, publisherPath } from "../../lib/format.mjs";
 
 const data = await siteData();
 const market = data.marketplace;
 const plugins = market ? byDownloads(market.plugins) : [];
+const pubs = publishers(plugins);
 const total = plugins.reduce((n, p) => n + p.downloads, 0);
 ---
 <Base
   title="Nyzuri Browser plugins: the official marketplace"
-  description="Official plugins for Nyzuri Browser, ranked by downloads, each with its version, publisher and the capabilities it asks for before you install it."
+  description="Plugins for Nyzuri Browser in the official marketplace, by downloads, each with its publisher, the publisher key's fingerprint and the capabilities it asks for."
   current="marketplace"
-  moments={plugins.length > 0 ? ["counter-rolls"] : []}
-  close={{ heading: "Download the browser to install them", line: "Settings, Plugins, Install: the browser lists this marketplace." }}
 >
-  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__c">
-        {market
-          ? <a class="pill" href="#plugins"><span>{counted(plugins.length, "plugin")}</span><span class="muted">Index of {day(market.generated)}</span></a>
-          : <a class="pill" href="/developers/"><span>No index yet</span><span class="muted">Write the first plugin</span></a>}
-        <h1 id="hero-h" aria-label="Official plugins from uqLock"><span class="ly-mark" aria-hidden="true"></span> Official plugins from uqLock</h1>
-        <p class="hero__lead">The browser checks this index's signature against uqLock's key, compiled into every build. Each plugin's card lists what it may read before you install it.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#plugins">Browse the plugins</a><a class="btn btn--secondary" href="/developers/">Write a plugin</a></div>
-      </div>
-      <div class="hero__window" role="img" aria-label="Settings, Appearance, Themes, with the Theme Pack's themes beside the built-in ones">
-        <div class="ly-piece shot-window" aria-hidden="true"><Shot name="themes-settings" width={1760} height={1000} alt="" class="shot-piece__img" eager /></div>
-      </div>
-    </div></div>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="kicker"><Icon name="store" />Marketplace</p>
+      <h1>Plugins for Nyzuri Browser</h1>
+      <p class="lead">Plugins add features to Nyzuri. Each one is signed by whoever published it, and before you install one the browser tells you what it can see and do.</p>
+      <a class="more-link" href={doc("docs/plugins/marketplaces.md")}>How marketplaces and signatures work<Icon name="arrow" /></a>
+      {market ? (
+        <p class="fine market__line">{counted(plugins.length, "plugin")} from {counted(pubs.length, "publisher")}, downloaded {counted(total, "time")}. List signed {day(market.generated)}.</p>
+      ) : null}
+    </div>
   </section>
 
-  <section class="section" id="plugins" aria-labelledby="plugins-h">
+  <section class="block" id="plugins" aria-labelledby="plugins-h">
     <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-6">
-          <h2 id="plugins-h">Plugins, most downloaded first</h2>
-          {market ? (
-            <div class="stats" data-moment="counter-rolls">
-              <div class="stat"><p class="t-stat">{count(total)}</p><p class="t-small muted">downloads of {counted(plugins.length, "plugin")} from GitHub releases</p></div>
-              <div class="stat"><p class="t-stat">{count(plugins.filter((p) => p.capabilities.required.length === 0 && p.capabilities.optional.length === 0).length)}</p><p class="t-small muted">ask for no capability at all</p></div>
-            </div>
-          ) : (
-            <p class="muted">No marketplace index is published yet.</p>
-          )}
-          <a class="link" href={doc("docs/plugins/permissions.md")}>Read what each capability gives</a>
+      <h2 id="plugins-h" class="visually-hidden">Plugins, most downloaded first</h2>
+      {plugins.length > 0
+        ? <div class="cards">{plugins.map((p) => <PluginCard plugin={p} />)}</div>
+        : <p class="note-box">No marketplace index is published yet.</p>}
+    </div>
+  </section>
+
+  {pubs.length > 0 && (
+    <section class="block" id="publishers" aria-labelledby="publishers-h">
+      <div class="wrap split">
+        <div>
+          <h2 id="publishers-h">Publishers</h2>
+          <p class="muted">A publisher is whoever holds a signing key. The name is what they call themselves; the fingerprint, a short code made from the key, is what the browser shows you before you install, so you can check the two match.</p>
         </div>
-        {plugins.length > 0 && (
-          <ul class="plugins span-6 start-7">
-            {plugins.map((p) => (
-              <li>
-                <a class="plugin-row" href={pluginPath(p.id)}>
-                  <PluginIcon plugin={p} />
-                  <span class="plugin-row__text"><b>{p.name}</b><span>{p.description}</span></span>
-                  <span class="plugin-row__meta">{p.version} · {p.publisher} · {counted(p.downloads, "download")}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul class="pubs">
+          {pubs.map((p) => (
+            <li class="pub">
+              <a href={publisherPath(p.key)}>{p.names.join(", ")}</a>
+              <span class="fp">{fingerprint(p.key)}</span>
+              <span class="pub__plugins">{counted(p.plugins.length, "plugin")}: {p.plugins.map((x) => x.name).join(", ")} · {counted(p.downloads, "download")}{p.key === site.uqlockPublisherKey ? " · uqLock's key" : ""}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="block" id="publish" aria-labelledby="publish-h">
+    <div class="wrap split">
+      <div>
+        <h2 id="publish-h">Publish a plugin</h2>
+        <p class="muted">Write it with the devkit, sign it with your own key, and put it in a marketplace.</p>
+      </div>
+      <div class="stack">
+        <p>Submissions to the official marketplace open later. Until then, anyone can run a marketplace of their own today: <a href="https://github.com/uqlock/marketmaker">marketmaker</a> writes and signs its index, and people add it in the browser with its address and its key's fingerprint.</p>
+        <p class="muted">A plugin from another marketplace gets the same checks and the same install card: its package must be signed by its publisher, and the browser pins that key. The browser's maintainers have not reviewed plugins from other marketplaces.</p>
+        <div class="btn-row"><a class="btn" href="/docs/plugins/publish/"><Icon name="book" />How to publish</a><a class="btn btn--ghost" href="/developers/">Developers</a><a class="btn btn--ghost" href={doc("docs/plugins/permissions.md")}>Permissions</a></div>
       </div>
     </div>
   </section>
 </Base>
+
+<script>
+  import "../../scripts/pages.ts";
+</script>
