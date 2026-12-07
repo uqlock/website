@@ -54,6 +54,8 @@
 #privacy .notify-fit { --fit-max: 400px; --ax: max(24px, 50% - 200px); --ay: calc(100% - 180px); }
 /* a phone stacks the four cards: shorter panels keep the section within its two screens */
 @media (max-width: 639px) { #privacy .panel { --p-h: 160px; } #privacy .notify-fit { --ay: 24px; } }
+/* a 1024x768 screen is too short for two rows of 336px panels in two screens */
+@media (min-width: 1024px) and (max-width: 1279px) { #privacy .panel { --p-h: 272px; } }
 
 /* ---- statement (home #requests), liquid-type */
 #requests .wrap { display: grid; align-content: center; gap: var(--s-6); }
