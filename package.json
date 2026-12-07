@@ -1,0 +1,14 @@
+{
+  "name": "@uqlock/website",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The website of Nyzuri Browser",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}
