@@ -21,6 +21,9 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 paintGrounds(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+// The night's texture: the sealed bytes the page carries once, repeated to fill it.
+for (const el of $$(".bytes")) el.textContent = Array(14).fill(el.dataset.bytes ?? "").join(" ");
+
 function opening(wide: boolean) {
   const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
   tl.set(".hero__logo", { opacity: 1 })
