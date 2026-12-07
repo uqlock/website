@@ -1,43 +1,77 @@
-// Static checks of the built site (dist/): every page links only to files that exist
-// or to https addresses, loads nothing from elsewhere, carries no script or inline
-// style, and states its Content-Security-Policy.
+// Static checks of the built site (dist/): every page states the Content-Security-Policy
+// that public/_headers sends, runs no inline script and carries no inline style or event
+// handler, loads every resource from the site itself, and links only to https addresses
+// or to files and ids that exist.
 
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const files = new Set(await readdir(dist));
+// Folders whose names start with a dot (a checker's scratch files) are not part of the site.
+const files = new Set(
+  (await readdir(dist, { recursive: true }))
+    .map((f) => f.split(path.sep).join("/"))
+    .filter((f) => !f.split("/").some((part) => part.startsWith("."))),
+);
 const problems = [];
 
+// The policy the headers send; a meta tag cannot carry frame-ancestors, so pages state the rest.
+const headers = await readFile(path.join(dist, "_headers"), "utf8");
+const headerPolicy = headers.match(/Content-Security-Policy: (.+)/)?.[1];
+if (!headerPolicy) problems.push("_headers sends no Content-Security-Policy");
+const pagePolicy = headerPolicy?.replace(/;\s*frame-ancestors 'none'/, "");
+
+/** The file a site path names: `/a/` is `a/index.html`. */
+function fileOf(urlPath) {
+  const clean = decodeURIComponent(urlPath.replace(/^\//, ""));
+  return clean === "" || clean.endsWith("/") ? `${clean}index.html` : clean;
+}
+
+const pages = new Map();
 for (const file of [...files].filter((f) => f.endsWith(".html"))) {
-  const html = await readFile(path.join(dist, file), "utf8");
+  pages.set(file, await readFile(path.join(dist, file), "utf8"));
+}
+const ids = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+
+for (const [file, html] of pages) {
   const where = (what) => problems.push(`${file}: ${what}`);
-  if (!html.startsWith("<!DOCTYPE html>")) where("does not start with <!DOCTYPE html>");
-  if (!html.includes('http-equiv="Content-Security-Policy"')) where("has no Content-Security-Policy");
-  if (/<script\b/i.test(html)) where("has a script");
-  if (/\sstyle=/i.test(html)) where("has an inline style");
-  if (/\son[a-z]+=/i.test(html)) where("has an inline event handler");
-  for (const [, attr, value] of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
-    if (value.startsWith("https://")) continue;
+  if (!/^<!DOCTYPE html>/i.test(html)) where("does not start with <!DOCTYPE html>");
+  const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1]?.replaceAll("&#39;", "'");
+  if (!meta) where("has no Content-Security-Policy meta tag");
+  else if (meta !== pagePolicy) where(`its Content-Security-Policy differs from _headers: ${meta}`);
+  for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
+    if (/type="application\/ld\+json"/.test(tag)) continue;
+    if (!/\ssrc="\/[^/]/.test(tag)) where(`runs an inline or remote script: ${tag}`);
+  }
+  if (/<style\b/i.test(html)) where("has a <style> element");
+  if (/<[^>]+\sstyle=/i.test(html)) where("has an inline style attribute");
+  if (/<[^>]+\son[a-z]+=/i.test(html)) where("has an inline event handler");
+  if (/\ssrcset=/i.test(html)) where("has a srcset (not checked here)");
+  for (const [, tag, attr, value] of html.matchAll(/<([a-z]+)\b[^>]*?\s(href|src|content)="([^"]*)"/gi)) {
+    if (attr === "content") continue;
     if (/^[a-z][a-z0-9+.-]*:/i.test(value)) {
-      where(`${attr} ${value} is not https`);
+      if (!value.startsWith("https://")) where(`${attr} ${value} is not https`);
+      // Only links leave the site; a canonical link names the page's own address.
+      else if (tag !== "a" && !html.includes(`<link rel="canonical" href="${value}"`)) where(`<${tag}> loads ${value} from elsewhere`);
       continue;
     }
-    if (attr === "src") where(`src ${value} loads a resource`);
-    const target = value.split("#")[0];
-    if (target && !files.has(target)) where(`${attr} ${value} names no file of the site`);
-  }
-  // Text the data put in the page is escaped: no tag survives from a release or index.
-  const body = html.slice(html.indexOf("<main>"), html.indexOf("</main>"));
-  for (const [tag] of body.matchAll(/<\/?([a-z0-9]+)/g)) {
-    const name = tag.replace(/[</]/g, "");
-    const allowed = ["main", "section", "h1", "h2", "h3", "p", "a", "strong", "div", "article", "span", "table", "thead", "tbody", "tr", "th", "td", "code", "pre", "ul", "li"];
-    if (!allowed.includes(name)) where(`unexpected <${name}> in the page body`);
+    const [target, fragment] = value.split("#");
+    const resolved = target === "" ? file : target.startsWith("/") ? fileOf(target) : path.posix.join(path.posix.dirname(file), fileOf(target));
+    if (!files.has(resolved)) { where(`${attr} ${value} names no file of the site`); continue; }
+    if (fragment && pages.has(resolved) && !ids(pages.get(resolved)).has(fragment)) where(`${attr} ${value}: no id ${fragment} there`);
   }
 }
 
-for (const required of ["index.html", "download.html", "marketplace.html", "developers.html", "style.css", "_headers"]) {
+for (const file of [...files].filter((f) => f.endsWith(".css"))) {
+  const css = await readFile(path.join(dist, file), "utf8");
+  for (const [, url] of css.matchAll(/url\(\s*["']?([^"')]+)/g)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith("data:")) problems.push(`${file}: loads ${url} from elsewhere`);
+  }
+  if (/@import\s+(url\()?["']?https?:/i.test(css)) problems.push(`${file}: imports a remote stylesheet`);
+}
+
+for (const required of ["index.html", "download/index.html", "marketplace/index.html", "developers/index.html", "404.html", "_headers", "robots.txt", "sitemap-index.xml", "data.json"]) {
   if (!files.has(required)) problems.push(`${required} is missing`);
 }
 
@@ -45,4 +79,4 @@ if (problems.length) {
   console.error(problems.map((p) => `error: ${p}`).join("\n"));
   process.exit(1);
 }
-console.log(`checked ${files.size} files in ${dist}`);
+console.log(`checked ${pages.size} pages and ${files.size} files in ${dist}`);

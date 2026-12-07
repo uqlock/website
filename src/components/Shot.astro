@@ -1,0 +1,7 @@
+---
+// One of the browser's own screenshots (public/img, WebP), at its real size.
+interface Props { name: string; width: number; height: number; alt: string; class?: string; eager?: boolean }
+const { name, width, height, alt, class: cls = "frame__img", eager = false } = Astro.props;
+---
+<img class={cls} src={`/img/${name}.webp`} width={width} height={height} alt={alt}
+  loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async" data-source="client" data-subject="Nyzuri Browser's own interface" />

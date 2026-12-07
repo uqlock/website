@@ -1,0 +1,70 @@
+---
+// Marketplace. type: software. deal: hero centred (one window rising out of a lit frame);
+// moment counter-rolls on the download figures in #plugins.
+import Base from "../../layouts/Base.astro";
+import Arrow from "../../components/Arrow.astro";
+import Shot from "../../components/Shot.astro";
+import PluginIcon from "../../components/PluginIcon.astro";
+import { siteData, doc } from "../../lib/site-data.mjs";
+import { count, counted, day, byDownloads, pluginPath } from "../../lib/format.mjs";
+
+const data = await siteData();
+const market = data.marketplace;
+const plugins = market ? byDownloads(market.plugins) : [];
+const total = plugins.reduce((n, p) => n + p.downloads, 0);
+---
+<Base
+  title="Nyzuri Browser plugins: the official marketplace"
+  description="Official plugins for Nyzuri Browser, ranked by downloads, each with its version, publisher and the capabilities it asks for before you install it."
+  current="marketplace"
+  moments={plugins.length > 0 ? ["counter-rolls"] : []}
+  close={{ heading: "Download the browser to install them", line: "Settings, Plugins, Install: the browser lists this marketplace." }}
+>
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        {market
+          ? <a class="pill" href="#plugins"><span>{counted(plugins.length, "plugin")}</span><span class="muted">Index of {day(market.generated)}</span></a>
+          : <a class="pill" href="/developers/"><span>No index yet</span><span class="muted">Write the first plugin</span></a>}
+        <h1 id="hero-h" aria-label="Official plugins from uqLock"><span class="ly-mark" aria-hidden="true"></span> Official plugins from uqLock</h1>
+        <p class="hero__lead">The browser checks this index's signature against uqLock's key, compiled into every build. Each plugin's card lists what it may read before you install it.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#plugins">Browse the plugins</a><a class="btn btn--secondary" href="/developers/">Write a plugin</a></div>
+      </div>
+      <div class="hero__window" role="img" aria-label="Settings, Appearance, Themes, with the Theme Pack's themes beside the built-in ones">
+        <div class="ly-piece shot-window" aria-hidden="true"><Shot name="themes-settings" width={1760} height={1000} alt="" class="shot-piece__img" eager /></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="plugins" aria-labelledby="plugins-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <h2 id="plugins-h">Plugins, most downloaded first</h2>
+          {market ? (
+            <div class="stats" data-moment="counter-rolls">
+              <div class="stat"><p class="t-stat">{count(total)}</p><p class="t-small muted">downloads of {counted(plugins.length, "plugin")} from GitHub releases</p></div>
+              <div class="stat"><p class="t-stat">{count(plugins.filter((p) => p.capabilities.required.length === 0 && p.capabilities.optional.length === 0).length)}</p><p class="t-small muted">ask for no capability at all</p></div>
+            </div>
+          ) : (
+            <p class="muted">No marketplace index is published yet.</p>
+          )}
+          <a class="link" href={doc("docs/plugins/permissions.md")}>Read what each capability gives</a>
+        </div>
+        {plugins.length > 0 && (
+          <ul class="plugins span-6 start-7">
+            {plugins.map((p) => (
+              <li>
+                <a class="plugin-row" href={pluginPath(p.id)}>
+                  <PluginIcon plugin={p} />
+                  <span class="plugin-row__text"><b>{p.name}</b><span>{p.description}</span></span>
+                  <span class="plugin-row__meta">{p.version} · {p.publisher} · {counted(p.downloads, "download")}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  </section>
+</Base>

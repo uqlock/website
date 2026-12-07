@@ -1,0 +1,99 @@
+---
+// One page per plugin in the official index. type: software. deal: hero split (the install
+// card, drawn from the plugin's verified package); moment letters-assemble in #permissions.
+import Base from "../../../layouts/Base.astro";
+import Arrow from "../../../components/Arrow.astro";
+import PluginIcon from "../../../components/PluginIcon.astro";
+import { siteData, doc } from "../../../lib/site-data.mjs";
+import { size, counted, capability } from "../../../lib/format.mjs";
+
+export async function getStaticPaths() {
+  const data = await siteData();
+  return (data.marketplace?.plugins ?? []).map((plugin) => ({ params: { id: plugin.id }, props: { plugin } }));
+}
+
+const { plugin } = Astro.props;
+const required = plugin.capabilities.required.map(capability);
+const optional = plugin.capabilities.optional.map(capability);
+const asks = required.length + optional.length;
+const ORDER = ["Low", "Medium", "High", "Critical"];
+const grades = ORDER.map((g) => ({ grade: g, caps: [...required.map((c) => ({ ...c, optional: false })), ...optional.map((c) => ({ ...c, optional: true }))].filter((c) => c.grade === g) }))
+  .filter((g) => g.caps.length > 0);
+const ungraded = [...required, ...optional].filter((c) => c.grade === null);
+const summary = asks === 0
+  ? `Nothing: ${plugin.name} asks for no capability.`
+  : `${counted(required.length, "required capability", "required capabilities")}${optional.length ? ` and ${counted(optional.length, "optional one")}, asked later` : ""}. The install card shows each one with its grade.`;
+---
+<Base
+  title={`${plugin.name}: a Nyzuri Browser plugin by ${plugin.publisher}`}
+  description={`${plugin.description.length > 150 ? plugin.description.slice(0, plugin.description.lastIndexOf(" ", 147)) + "…" : plugin.description}`}
+  current="marketplace"
+  moments={["letters-assemble"]}
+  close={{ heading: "Download the browser to install it", line: `Then Settings, Plugins, Install, and pick ${plugin.name}.` }}
+>
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><PluginIcon plugin={plugin} size={28} />Version {plugin.version} for Nyzuri Browser</p>
+        <h1 id="hero-h">{plugin.name}, a plugin by {plugin.publisher}</h1>
+        <p class="hero__lead">{counted(plugin.downloads, "download")} from GitHub releases. {asks === 0 ? "It asks for no capability." : `It asks for ${counted(asks, "capability", "capabilities")}.`}</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href={plugin.package}>Download the package<Arrow /></a>
+          {plugin.homepage && <a class="btn btn--secondary" href={plugin.homepage}>Read the source</a>}
+        </div>
+      </div>
+      <div class="hero__media hero__lit span-6 start-7" role="img" aria-label={`The browser's install card for ${plugin.name}, listing what it asks for`}>
+        <div class="install" aria-hidden="true">
+          <div class="install__head"><b>Install {plugin.name}?</b><span>{plugin.version}</span></div>
+          <p class="install__desc">{plugin.description}</p>
+          <p class="install__pub">Publisher (as stated by the package): {plugin.publisher}</p>
+          {grades.map((g) => (
+            <div class={`install__grade install__grade--${g.grade.toLowerCase()}`}>
+              <span class="install__label">{g.grade}</span>
+              {g.caps.map((c) => <p>{c.gives}<small>{c.optional ? "optional, asked later" : "required"}</small></p>)}
+            </div>
+          ))}
+          {ungraded.map((c) => <div class="install__grade"><span class="install__label">Capability</span><p>{c.name}</p></div>)}
+          {asks === 0 && <div class="install__grade"><span class="install__label">Asks for</span><p>No capability</p></div>}
+          <div class="install__acts"><span>Cancel</span><span class="is-main">Install</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section statement" id="permissions" data-moment="letters-assemble" aria-labelledby="permissions-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="permissions-h">What {plugin.name} may read</h2>
+      <p class="mo-la__sub">{summary}</p>
+    </div>
+  </section>
+
+  <section class="section" id="details" aria-labelledby="details-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="details-h">About {plugin.name}</h2>
+          <p>{plugin.description}</p>
+          <a class="link" href={doc("docs/plugins/permissions.md")}>Read the capability catalog</a>
+        </div>
+        <div class="span-6 start-7 stack-6">
+          {asks > 0 && (
+            <ul class="caps">
+              {[...required.map((c) => ({ ...c, optional: false })), ...optional.map((c) => ({ ...c, optional: true }))].map((c) => (
+                <li><code>{c.name}</code><span class="caps__grade">{c.grade ?? "Ungraded"}{c.optional ? ", optional" : ""}</span>{c.gives && <span class="caps__gives">{c.gives}</span>}</li>
+              ))}
+            </ul>
+          )}
+          <dl class="pkg">
+            <div><dt>Plugin id</dt><dd><code>{plugin.id}</code></dd></div>
+            <div><dt>Version</dt><dd>{plugin.version}</dd></div>
+            <div><dt>Publisher</dt><dd>{plugin.publisher}</dd></div>
+            <div><dt>Downloads</dt><dd>{counted(plugin.downloads, "download")}</dd></div>
+            <div><dt>Package</dt><dd>{size(plugin.size)}, SHA-256 <code>{plugin.sha256.slice(0, 16)}</code></dd></div>
+            {plugin.homepage && <div><dt>Source</dt><dd><a href={plugin.homepage}>{plugin.homepage.replace(/^https:\/\//, "")}</a></dd></div>}
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

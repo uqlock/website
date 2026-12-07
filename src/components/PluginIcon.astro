@@ -1,0 +1,8 @@
+---
+// A plugin's icon from its package (served beside its page), or its initial when it has none.
+interface Props { plugin: { id: string; name: string; icon: unknown }; size?: number }
+const { plugin, size = 48 } = Astro.props;
+---
+{plugin.icon
+  ? <img class="plugin-icon" src={`/marketplace/${plugin.id}/icon.png`} width={size} height={size} alt="" loading="lazy" />
+  : <span class="plugin-icon plugin-icon--letter" aria-hidden="true">{plugin.name.slice(0, 1)}</span>}

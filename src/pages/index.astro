@@ -1,0 +1,221 @@
+---
+// Home. type: software. deal: hero collage, nav-cards, close-type, footer-statement,
+// rhythm surface-pairs, buttons tonal, mark dots, ground sage; effect grain-gradient in the
+// hero's art; moment liquid-type in #requests.
+import Base from "../layouts/Base.astro";
+import Arrow from "../components/Arrow.astro";
+import Shot from "../components/Shot.astro";
+import { siteData, REPO, doc } from "../lib/site-data.mjs";
+import { day, version, latest, counted, byDownloads, pluginPath } from "../lib/format.mjs";
+
+const data = await siteData();
+const release = latest(data.releases);
+const plugins = data.marketplace ? byDownloads(data.marketplace.plugins) : [];
+const ld = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Nyzuri Browser",
+  applicationCategory: "BrowserApplication",
+  operatingSystem: "Linux",
+  processorRequirements: "x86_64",
+  license: "https://spdx.org/licenses/GPL-3.0-or-later.html",
+  author: { "@type": "Organization", name: "uqLock", url: "https://github.com/uqlock" },
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  ...(release ? { softwareVersion: version(release.tag), datePublished: release.published.slice(0, 10), downloadUrl: release.url } : {}),
+};
+const json = JSON.stringify(ld).replace(/</g, "\\u003c");
+---
+<Base
+  title="Nyzuri Browser: a Chromium web browser for Linux"
+  description="Nyzuri Browser runs Chromium's engine with an interface of its own, freezes hidden tabs and seals saved passwords. Free software, alpha test builds for x86_64 Linux."
+  current="browser"
+  fragments={["window", "search", "notify"]}
+  moments={["liquid-type"]}
+  diagrams
+>
+  <script slot="head" type="application/ld+json" is:inline set:html={json} />
+
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Web browser for Linux, built on Chromium</h1>
+        <p class="hero__lead">Nyzuri Browser uses Chromium's engine and sandbox through CEF, with an interface of its own and nothing of Chrome's or Google's. {release ? `Version ${version(release.tag)} is a test build for x86_64.` : "Test builds for x86_64 come first."}</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/download/">Download for Linux<Arrow /></a><a class="btn btn--secondary" href={REPO}>Read the source</a></div>
+        <p class="hero__proof">{release ? `Pre-release of ${day(release.published)}. ` : ""}Test builds can lose data.</p>
+      </div>
+      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="Nyzuri Browser with its tab sidebar beside a travel article, and a background tab being frozen">
+        <div class="ly-piece ly-piece--main shot-piece" aria-hidden="true">
+          <Shot name="hero-browser" width={1200} height={1440} alt="" class="shot-piece__img" eager />
+        </div>
+        <div class="ly-piece ly-piece--note note" aria-hidden="true" data-ly-steps="700">
+          <div class="note__head"><h5>Slow-roasted tomato soup</h5><span class="note__chip" data-step data-step-at="4">Frozen</span></div>
+          <div class="note__line" data-step><i class="is-wait">!</i><span>Tab hidden, <b>in the background</b></span></div>
+          <div class="note__line" data-step><i>&#10003;</i><span>Frozen after <b>30 s</b>, no CPU</span></div>
+          <div class="note__line" data-step><i>&#10003;</i><span>Page state kept for your return</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="tabs" aria-labelledby="tabs-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="tabs-h">Every tab in a sidebar, frozen when hidden</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">A tab you leave is frozen after 30 seconds. Past the memory budget, 1024 MiB by default, background tabs are compressed into zram. Ctrl+Shift+A searches the open tabs of every workspace.</p>
+          <a class="link" href={`${REPO}#what-works-today`}>Read what works today</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="The tab list with background tabs being frozen, beside a search of the open tabs" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Hidden" data-work="Freezing" data-done="Frozen">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Main <i>/</i> <b>Tabs</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search tabs</span><span class="ui-kbd">Ctrl Shift A</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M6 3.5v9"/></svg>Main<em>9</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M6 3.5v9"/></svg>Work<em>14</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Private<em>2</em></span>
+                <span class="ui-win__label">Groups</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Lisbon trip</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Recipes</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Site</span><span>Tab</span><span>State</span><span>Hidden</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">F</span><span class="ui-win__who">fieldnotes.example</span><span class="ui-win__sub">Four days in Lisbon</span><span class="ui-win__st is-you" data-st>Shown</span><span class="ui-win__age">now</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">P</span><span class="ui-win__who">pantry.example</span><span class="ui-win__sub">Slow-roasted tomato soup</span><span class="ui-win__st" data-st>Hidden</span><span class="ui-win__age">31s</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">M</span><span class="ui-win__who">fieldnotes.example</span><span class="ui-win__sub">Alfama walking route</span><span class="ui-win__st" data-st>Hidden</span><span class="ui-win__age">2m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">L</span><span class="ui-win__who">longform.example</span><span class="ui-win__sub">The quiet art of reading slowly</span><span class="ui-win__st" data-st>Hidden</span><span class="ui-win__age">6m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">R</span><span class="ui-win__who">radio.example</span><span class="ui-win__sub">Playing audio</span><span class="ui-win__st is-you" data-st>Kept awake</span><span class="ui-win__age">9m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">S</span><span class="ui-win__who">board.example</span><span class="ui-win__sub">Spring release board</span><span class="ui-win__st is-done" data-st>Frozen</span><span class="ui-win__age">14m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">A</span><span class="ui-win__who">atlas-cloud.example</span><span class="ui-win__sub">Projects</span><span class="ui-win__st is-done" data-st>Compressed</span><span class="ui-win__age">40m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">I</span><span class="ui-win__who">inbox.example</span><span class="ui-win__sub">Pinned, typed text in a form</span><span class="ui-win__st is-you" data-st>Kept awake</span><span class="ui-win__age">1h</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">C</span><span class="ui-win__who">calendar.example</span><span class="ui-win__sub">December</span><span class="ui-win__st is-done" data-st>Compressed</span><span class="ui-win__age">2h</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="ui ui-panel ui-search" data-ui="search">
+            <div class="ui-search__field">
+              <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+              <span class="ui-search__q"><span data-search-q>lisbon</span><i class="ui-search__caret"></i></span>
+              <kbd class="ui-search__kbd">Ctrl Shift A</kbd>
+            </div>
+            <div class="ui-search__group">Open tabs, every workspace</div>
+            <ul class="ui-search__list" data-search-list>
+              <li class="ui-search__row is-sel"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M2.5 6h11"/></svg></span><span class="ui-search__t">Four days in <b>Lisbon</b></span><span class="ui-search__m">Main</span></li>
+              <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M2.5 6h11"/></svg></span><span class="ui-search__t">Alfama walking route, <b>Lisbon</b></span><span class="ui-search__m">Main</span></li>
+              <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M2.5 6h11"/></svg></span><span class="ui-search__t">Trams in <b>Lisbon</b>, timetable</span><span class="ui-search__m">Work</span></li>
+              <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z"/><path d="M2.5 6h11"/></svg></span><span class="ui-search__t">Flights to <b>Lisbon</b> in May</span><span class="ui-search__m">Private</span></li>
+            </ul>
+            <div class="ui-search__foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> to move</span><span><kbd>Enter</kbd> to switch to the tab</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="privacy-h">Built against password and cookie stealers. <span class="muted">Each claim has a test in the source.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Seals saved passwords</h3>
+            <p>No saved password, typed user name or keyring password is in the profile in plain form. They open with a password, a FIDO2 key or the TPM and a PIN.</p>
+            <div class="panel"><div class="stage stage--fade-b"><div class="at-corner to-edge shot-corner"><Shot name="vault" width={1400} height={1000} alt="The card that asks for a password to protect saved passwords, with a security key as the other way" class="shot-corner__img" /></div></div></div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Warns before a password leaves</h3>
+            <p>Type a saved password into another site's page and the sidebar names both sites before the form is sent.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit notify-fit" data-ui-loop>
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.2v.1"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Password of another site<time>now</time></span><span class="ui-note__body">Saved for atlas-cloud.example, typed on atlas-login.example</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Details</span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Not offered for saving<time>now</time></span><span class="ui-note__body">The page is not its site</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Filled on its own origin<time>2m</time></span><span class="ui-note__body">atlas-cloud.example, same scheme and port</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Blocks ads and trackers</h3>
+          <p>Brave's adblock engine with EasyList and EasyPrivacy, on from the first start. Third-party cookies are neither stored nor sent.</p>
+          <div class="panel"><div class="stage stage--fade-b"><div class="at-corner to-edge shot-corner"><Shot name="shield" width={1400} height={1000} alt="The shield card listing blocked hosts, with switches for blocking, hiding ad elements and removing tracking parameters" class="shot-corner__img" /></div></div></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Keeps sessions apart</h3>
+          <p>Containers have their own cookies and storage. Nothing a private tab saw is in the profile after the browser exits.</p>
+          <div class="panel">
+            <div class="dg" data-diagram='{"layout":"hub","alt":"One browser, four separate sessions: the main one, a work container, a bank container and private tabs kept in memory.","center":{"label":"Nyzuri Browser","icon":"text:N"},"spokes":[{"label":"Main","icon":"ui:layers"},{"label":"Work container","icon":"ui:briefcase"},{"label":"Bank container","icon":"ui:landmark"},{"label":"Private tabs","icon":"ui:eye-off"}]}'></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement" id="requests" data-moment="liquid-type" aria-labelledby="requests-h">
+    <div class="wrap">
+      <h2 class="mo-lt__type" id="requests-h">Only the requests you cause</h2>
+      <p class="statement__line">With the default settings and left idle, the browser requested nothing but its filter lists; the daily update check is the other exception. Checked with Chromium's NetLog on one machine and network so far.</p>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="plugins" aria-labelledby="plugins-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <h2 id="plugins-h">Plugins that show what they may read</h2>
+          <p class="t-lead">Each plugin runs in a host process that cannot open files, create sockets or start programs. Before you install it, a card lists every capability it asks for, graded from low to critical.</p>
+          <ul class="facts">
+            {plugins.length > 0 && <li>{plugins.map((p) => p.name).join(", ")} in the marketplace</li>}
+            <li>WebAssembly or JavaScript, in sandboxed host processes</li>
+            <li>A request without its grant is refused</li>
+          </ul>
+          <a class="link" href="/marketplace/">Browse the marketplace</a>
+        </div>
+        <div class="frame frame--split span-6 start-7">
+          <div class="stage stage--fade-br">
+            <div class="at-corner to-edge shot-corner">
+              <Shot name="calculator" width={1400} height={1100} alt="The Calculator plugin answering =15% of 240 with 36 in the address bar" class="shot-corner__img" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="questions-h">Questions</h2>
+          <p class="muted">Bugs and ideas go to the issue forms; the testing guide says how.</p>
+          <a class="link" href={doc("docs/testing-guide.md")}>Open the testing guide</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Is it ready for daily use?</h3><p>No. It is an alpha, and test builds can lose data. Keep another browser for anything important.</p></div>
+          <div class="faq__item"><h3>Which systems does it run on?</h3><p>x86_64 Linux with kernel 5.3 or later and unprivileged user namespaces. Compressing tabs needs cgroup v2 and zram.</p></div>
+          <div class="faq__item"><h3>Is it Chrome with another skin?</h3><p>It uses Chromium's engine and sandbox through CEF. The window, tabs, settings and prompts are its own; no Chrome or Google interface is in it.</p></div>
+          <div class="faq__item"><h3>What does it cost?</h3><p>Nothing. Nyzuri Browser is free software under GPL-3.0-or-later.</p></div>
+          <div class="faq__item"><h3>Does it sync?</h3><p>Only if you turn it on. Bookmarks, settings, themes and shortcuts are sealed on your device and kept in a folder or on WebDAV storage you choose.</p></div>
+          <div class="faq__item"><h3>Where do I report a security issue?</h3><p>Privately, through GitHub's vulnerability reporting, as <a href={doc("SECURITY.md")}>SECURITY.md</a> describes.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

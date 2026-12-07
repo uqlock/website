@@ -1,0 +1,111 @@
+---
+// Developers. type: software. deal: hero split (one window: the devkit in a terminal);
+// moment line-carries-colour in #start (on the surface ground).
+import Base from "../layouts/Base.astro";
+import Arrow from "../components/Arrow.astro";
+import { doc } from "../lib/site-data.mjs";
+
+const DEVKIT = "https://github.com/uqlock/devkit";
+---
+<Base
+  title="Write a plugin for Nyzuri Browser: the devkit"
+  description="Build, check, pack and sign plugins for Nyzuri Browser with the devkit CLI and its JavaScript SDK. Plugins run in a sandboxed host with only the capabilities users grant."
+  current="developers"
+  fragments={["terminal-run"]}
+  moments={["line-carries-colour"]}
+  close={{ heading: "Download the browser to try it", line: "Load your plugin on a throwaway profile with --load-plugin." }}
+>
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Write plugins for Nyzuri Browser</h1>
+        <p class="hero__lead">Plugins add widgets, address-bar answers, commands and themes. Each runs in a sandboxed host process with only the capabilities its users grant.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#start">Install the devkit<Arrow /></a><a class="btn btn--secondary" href={doc("docs/plugins/overview.md")}>Read the plugin docs</a></div>
+      </div>
+      <div class="hero__media hero__lit span-6 start-7" role="img" aria-label="A terminal creating a plugin from the JavaScript widget template with the devkit">
+        <div class="stage stage--fade-b"><div class="at-corner to-edge term-fit" data-ui-loop>
+          <div class="ui ui-panel ui-term" data-ui="terminal-run">
+            <div class="ui-term__head">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-term__title">~/plugins</span>
+              <span class="ui-meta">bash</span>
+              <span class="ui-spacer"></span>
+            </div>
+            <div class="ui-term__screen" data-term-screen>
+              <div class="ui-term__track" data-term-track>
+                <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/plugins</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>devkit new hello --id org.example.hello --template js-widget</span></div>
+                <div class="ui-term__ln ui-term__log" data-term-out><span class="ui-term__path">wrote hello from the js-widget template</span></div>
+                <div class="ui-term__ln ui-term__log" data-term-out><span class="ui-term__path">Install the JavaScript SDK (@uqlock/widgets) into hello/node_modules, then run: devkit build hello</span></div>
+                <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
+                <div class="ui-term__ln ui-term__cmd" data-term-out><span class="ui-term__cwd">~/plugins</span><span class="ui-term__sig">$</span><span>npm --prefix hello install --save-dev @uqlock/widgets</span></div>
+                <div class="ui-term__ln ui-term__cmd" data-term-out><span class="ui-term__cwd">~/plugins</span><span class="ui-term__sig">$</span><span>devkit build hello</span></div>
+                <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>built hello/dist</b></div>
+                <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/plugins</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section ground-surface" id="start" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="start-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="start-h">From an empty folder to a running plugin</h2>
+          <p class="muted">You need Node.js 22.12 or newer, Rust through rustup to install the devkit, and the browser to try the result on a throwaway profile.</p>
+          <a class="link" href={DEVKIT}>Open the devkit's repository</a>
+        </div>
+        <div class="span-6 start-7">
+          <div class="cmds">
+            <pre><code>cargo install --locked --git https://github.com/uqlock/devkit devkit
+devkit new hello --id org.example.hello --template js-widget
+npm --prefix hello install --save-dev @uqlock/widgets
+devkit build hello            # writes hello/dist
+devkit check hello/dist
+nyzuri-browser --user-data-dir="$(mktemp -d)" \
+  --load-plugin="$PWD/hello/dist"</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="publish" aria-labelledby="publish-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="publish-h">Sign the package with a key of your own</h2>
+          <p class="muted">The browser shows the publisher's key on the install card. Keep the key file and its passphrase safe: a lost key cannot be rotated.</p>
+          <a class="link" href={doc("docs/plugins/packages.md")}>Read how packages work</a>
+        </div>
+        <div class="span-6 start-7">
+          <div class="cmds">
+            <pre><code>devkit key new publisher.key   # asks for a passphrase
+devkit pack hello/dist
+devkit sign --key publisher.key org.example.hello-0.1.0.nlplugin</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="reference" aria-labelledby="reference-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="reference-h">Reference and examples</h2>
+        <ul class="refs span-6 start-7">
+          <li><a href={doc("docs/plugins/permissions.md")}>Permissions</a><span>Every capability, its grade and what it gives</span></li>
+          <li><a href={doc("docs/plugins/host-api.md")}>Host API</a><span>Requests a plugin may make, and their answers</span></li>
+          <li><a href={doc("docs/plugins/widgets.md")}>Widgets</a><span>Layouts, placements and the component vocabulary</span></li>
+          <li><a href={doc("docs/plugins/events-and-contributions.md")}>Events and contributions</a><span>What a plugin hears and what it adds</span></li>
+          <li><a href={doc("docs/themes.md")}>Themes</a><span>The theme.json format and its contrast rules</span></li>
+          <li><a href="https://www.npmjs.com/package/@uqlock/widgets">@uqlock/widgets</a><span>The JavaScript SDK on npm</span></li>
+          <li><a href="https://github.com/uqlock/marketmaker">marketmaker</a><span>Run a marketplace of your own</span></li>
+          <li><a href="https://github.com/uqlock/plugin-bangs">Bangs</a>, <a href="https://github.com/uqlock/plugin-calculator">Calculator</a>, <a href="https://github.com/uqlock/plugin-themes">Theme Pack</a><span>Two address-bar plugins in TypeScript and a theme-only one</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
