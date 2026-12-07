@@ -356,3 +356,65 @@ site-search button[data-open-modal] {
   font-size: var(--sl-text-xs);
   color: var(--sl-color-gray-3);
 }
+
+/* Icon cards: the landing page and section entry points. */
+.nz-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem 1.5rem;
+}
+.nz-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  row-gap: 0.2rem;
+  align-items: start;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--nz-line);
+  border-radius: 0.75rem;
+  background: var(--nz-raised);
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.nz-card:hover,
+.nz-card:focus-visible {
+  border-color: var(--sl-color-accent);
+}
+.nz-card__icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+}
+.nz-card__title {
+  color: var(--sl-color-white);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.nz-card__text {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
+}
+.starlight-aside__icon.nz-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nz-card {
+    transition: none;
+  }
+}
+@media (min-width: 50em) {
+  /* Reference tables span the column, so consecutive tables line up. */
+  .sl-markdown-content table.nz-ref {
+    display: table;
+    width: 100%;
+  }
+}

@@ -1,0 +1,19 @@
+---
+// A link to a page or section, with an icon: the docs' landing and section entry points.
+// Put several in a <div class="nz-cards">.
+import Icon from "./Icon.astro";
+import { ICONS } from "./icons.mjs";
+
+interface Props {
+  href: string;
+  title: string;
+  icon: keyof typeof ICONS;
+  description: string;
+}
+const { href, title, icon, description } = Astro.props;
+---
+<a class="nz-card not-content" href={href}>
+  <span class="nz-card__icon"><Icon name={icon} size={20} /></span>
+  <span class="nz-card__title">{title}</span>
+  <span class="nz-card__text">{description}</span>
+</a>

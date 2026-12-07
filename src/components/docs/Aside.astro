@@ -1,0 +1,20 @@
+---
+// Starlight's Aside with the browser's icons: the same markup and classes, so Starlight's
+// styles apply, but the icon comes from icons.mjs. Pages import this in place of
+// Starlight's own.
+import Icon from "./Icon.astro";
+
+interface Props {
+  type?: "note" | "tip" | "caution" | "danger";
+  title?: string;
+}
+const { type = "note" } = Astro.props;
+const TITLES = { note: "Note", tip: "Tip", caution: "Caution", danger: "Danger" } as const;
+const ICON_OF = { note: "info", tip: "sparkle", caution: "warning", danger: "warning" } as const;
+if (!(type in TITLES)) throw new Error(`Aside: unknown type ${type}`);
+const title = Astro.props.title ?? TITLES[type];
+---
+<aside aria-label={title} class={`starlight-aside starlight-aside--${type}`}>
+  <p class="starlight-aside__title" aria-hidden="true"><Icon name={ICON_OF[type]} size={18} class="starlight-aside__icon" />{title}</p>
+  <div class="starlight-aside__content"><slot /></div>
+</aside>
