@@ -14,7 +14,8 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   build: { format: "directory", inlineStylesheets: "never" },
-  vite: { build: { assetsInlineLimit: 0 } },
+  // GSAP's licence forbids removing its notices: keep the @license comments in the bundle.
+  vite: { build: { assetsInlineLimit: 0, rolldownOptions: { output: { comments: { legal: true } } } } },
   devToolbar: { enabled: false },
   integrations: [sitemap({ filter: (page) => !/\/404\/?$/.test(page) })],
 });
