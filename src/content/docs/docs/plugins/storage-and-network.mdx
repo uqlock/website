@@ -1,0 +1,171 @@
+---
+title: Storage and network
+description: Keep data in your plugin's own store, choose how long it lasts, and fetch from the hosts the user granted, within the browser's rules.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+You can keep values between runs of your plugin, and fetch data from the web. Storing
+needs no capability:
+
+```ts title="src/logic.ts (part)"
+import { storage } from "@uqlock/widgets";
+
+async function countUse(): Promise<number> {
+  const count = ((await storage.get<number>("count")) ?? 0) + 1;
+  await storage.set("count", count);
+  return count;
+}
+```
+
+Fetching needs the capability `net:<host>` for the exact host. The Calculator plugin
+asks for one host as an option:
+
+```json title="plugin-calculator/plugin.json (part)"
+"capabilities": {
+  "required": ["omnibox.keyword", "clipboard.write"],
+  "optional": ["net:api.frankfurter.dev", "omnibox.suggest"]
+}
+```
+
+Then it fetches the exchange rates once per session:
+
+```ts title="plugin-calculator/src/logic.ts (part)"
+function fetchRates(): Promise<boolean> {
+  ratesRequest ??= net
+    .fetch(RATES_URL)
+    .then((response) => {
+      if (response.status !== 200 || response.body === undefined) throw new Error(`the exchange rates answered ${response.status}`);
+      rates = parseRates(utf8(response.body));
+      return true;
+    })
+    .catch((e: unknown) => {
+      log("warn", `no exchange rates: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
+    });
+  return ratesRequest;
+}
+```
+
+Both run inside handlers, as in [Plugin logic](/docs/plugins/logic/). Requests need the
+runtime started.
+
+## The store
+
+Each plugin has one key-value store. Choose how long it lasts in the manifest:
+
+```json title="plugin.json (part)"
+"storage": { "mode": "session", "quota_mib": 1 }
+```
+
+| Mode | Kept | Who may use it |
+|---|---|---|
+| `session` (default) | In memory. Gone when the browser exits. | Every plugin. |
+| `local` | In `store.json` in your plugin's folder of the profile, readable by the user only. Not encrypted. | Only plugins that receive no browsing data. |
+| `sealed` | Not available yet. Every request answers 423 and nothing is kept. | |
+
+A plugin may not use `local` when it lists, as required or optional:
+
+- a capability of grade High or above;
+- [`omnibox.keyword`](/docs/plugins/capabilities/#cap-omnibox-keyword), since what the
+  user types is browsing data;
+- `omnibox.suggest` <Next />;
+- or a menu entry that receives page data.
+
+The browser refuses such a manifest. Keep that data in a `session` store.
+
+### Requests
+
+| SDK | Request | What it does |
+|---|---|---|
+| `storage.get(key)` | `storage_get` | The value, or `undefined` when nothing is stored. |
+| `storage.set(key, value)` | `storage_set` | Stores a JSON value. |
+| `storage.delete(key)` | `storage_delete` | Removes a value. |
+| `storage.list({ prefix, after, limit })` | `storage_list` | Keys in order, at most 1,000 a call, and `more` when others follow. |
+| `storage.usage()` | `storage_usage` | Bytes and keys used, and the limits. |
+| `useStorage(key)` | the same | A stored value in a logic widget. |
+
+### Limits
+
+| What | Limit |
+|---|---|
+| Quota | `quota_mib`, 1 to 16 MiB. 1 MiB by default. |
+| Keys | At most 10,000. 1 to 128 bytes of `A-Z`, `a-z`, `0-9`, `.`, `_`, `:`, `/` and `-`. |
+| Values | JSON, at most 64 KiB each. |
+| Rate | 200 storage requests a second. |
+
+A write over the quota or the key count answers 507.
+
+### When the store answers
+
+- A `session` store answers at once.
+- A `local` store answers 423 until the browser has read the kept file. Your plugin
+  never sees an empty store in place of its kept one. Retry after a short wait.
+- If the kept file is damaged, the store stays locked and the browser says why.
+- Changes are written 2 seconds after the last one, and when the browser exits.
+- The store outlives your plugin's unloads. It lasts as long as its mode says.
+
+Your plugin's page in Settings shows the store's mode and size, with **Clear data**.
+Uninstalling deletes the plugin's folder, store included.
+
+## Fetching
+
+`net.fetch(url, init)` sends one HTTPS request. It resolves with `status`, `headers` and
+`body`, a `Uint8Array`:
+
+```ts
+const response = await net.fetch("https://api.example.org/v1/items", {
+  method: "POST",
+  headers: [["content-type", "application/json"]],
+  body: bytes,
+});
+```
+
+The plugin host has no `TextEncoder` or `TextDecoder`. Encode and decode bodies
+yourself. Calculator's `src/rates.ts` has a small UTF-8 decoder.
+
+### Rules
+
+The browser makes every request for your plugin. These rules are checked and tested:
+
+- The address is `https` on port 443, and its host is one the plugin was granted, by
+  exact name.
+- Every redirect is checked against the same rules. At most 5 are followed.
+- A host that resolves to a loopback, private, link-local, unique-local, CGNAT,
+  multicast or reserved address is refused before connecting.
+- No cookie is sent. `set-cookie` never reaches your plugin.
+
+These limits apply too:
+
+| What | Limit |
+|---|---|
+| Methods | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| Request headers | At most 32. Names up to 64 bytes, values up to 8 KiB. |
+| Request body | 1 MiB |
+| Response body | 4 MiB |
+| Time | 30 s to the response headers, 120 s in all |
+| Rate | 6 at once, 60 a minute |
+
+These request headers are refused: `cookie`, `host`, `origin`, `referer`, `connection`,
+`upgrade`, `te`, `content-length`, `transfer-encoding`, and any name that starts with
+`proxy-` or `sec-`. `authorization` is allowed, for your own API token.
+
+A request for a host the plugin was not granted answers 403 and is never sent. A
+malformed request answers 400.
+
+<Aside type="note" title="Streams, proxies and sockets">
+`stream` is not available yet and answers 503. Plugin requests use no proxy, so they do
+not follow a system proxy. There are no WebSockets, raw sockets or DNS lookups.
+</Aside>
+
+### Hosts the user chooses
+
+A plugin that talks to a server the user picks, such as a self-hosted one, cannot name
+the host in its manifest. Use `net:user` with a setting that grants hosts. See
+[Settings](/docs/plugins/settings/#settings-that-grant-hosts).
+
+### Where the network lives
+
+By design, plugin hosts have no network of their own. Every request goes through the
+browser, under the rules above. The host's sandbox is described in ADR 0018 of the
+browser's repository.

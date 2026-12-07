@@ -1,0 +1,138 @@
+---
+title: Publisher keys
+description: Make the key that signs your plugins, keep it safe, and move to a new key without losing your users.
+---
+import { Steps } from "@astrojs/starlight/components";
+import Aside from "../../../../components/docs/Aside.astro";
+
+This makes a publisher key and shows its fingerprint:
+
+```sh title="Terminal"
+devkit key new publisher.key
+devkit key show publisher.key
+```
+
+```txt title="Output of devkit key show"
+public key:  08692d684e81baaf448bf06a5ca5f53f33f1a60d946e0281d5fad530e4642f72
+fingerprint: 5AQP-TDIU-J5SC-K2NJ-27ZE
+full:        5AQP-TDIU-J5SC-K2NJ-27ZE-CIDN-E5MU-TCTW-2LR6-73Y3-3SHY-SKDK-X2BA
+```
+
+Every package you publish is signed with this key. The browser remembers the key when a
+user first installs your plugin. Your plugin's id and this key together are its
+identity.
+
+## The key file
+
+`devkit key new` writes an Ed25519 signing key to a file only you can read. The private
+key in it is encrypted with your passphrase. The public key is not, so
+`devkit key show` needs no passphrase. `key new` never overwrites a file.
+
+The fingerprint is a short form of the public key. Share it so others can tell your key
+from another. Compare the full form when you need to be certain.
+
+## Passphrases
+
+A passphrase never goes on the command line, where other users and your shell history
+could see it. It comes from one of two places:
+
+- **The terminal.** devkit asks for it without showing what you type. `key new` asks
+  twice.
+- **A file**, with `--passphrase-file <file>`. The file holds the passphrase, with at
+  most one line break at the end. Use this for scripts and automated builds. Keep the
+  file readable by you only.
+
+```sh title="Terminal"
+devkit sign --key publisher.key org.example.hello-0.1.0.nlplugin --passphrase-file pass.txt
+```
+
+## How the browser uses your key
+
+- At the first install of your plugin, the browser pins the key that signed it.
+- It loads the installed package only when it is still signed by the pinned key and
+  unchanged. Any changed byte disables the plugin.
+- It accepts an update only when it is signed by the pinned key, or carries a rotation
+  chain that starts at the pinned key. The version must be higher.
+
+A package signed by any other key is not an update. A user can only uninstall your
+plugin and install the new package as a new plugin. Uninstalling deletes its settings
+and stored data.
+
+## Move to a new key
+
+Rotate your key when you want to retire it, while you still have it. You need the old
+key's passphrase, not the new one's.
+
+<Steps>
+
+1. Make the new key:
+
+   ```sh title="Terminal"
+   devkit key new new.key
+   ```
+
+2. Sign a statement with the old key that the new key replaces it:
+
+   ```sh title="Terminal"
+   devkit key rotate --old publisher.key --new new.key --id org.example.hello --out key-rotation.json
+   ```
+
+   ```txt title="Output"
+   wrote key-rotation.json (1 statement(s)); the chain ends at XMZX-SEYB-NYBV-ZO5C-RM5F
+   Put it in the plugin directory as key-rotation.json and sign the next package with the new key.
+   ```
+
+3. Raise `version` in `hello/plugin.json`, for example to `0.2.0`.
+
+4. Build, then copy the chain into the package directory:
+
+   ```sh title="Terminal"
+   devkit build hello
+   cp key-rotation.json hello/dist/
+   ```
+
+   `devkit build` does not copy `key-rotation.json` into `dist/`. Copy it after every
+   build.
+
+5. Pack, and sign with the new key:
+
+   ```sh title="Terminal"
+   devkit pack hello/dist
+   devkit sign --key new.key org.example.hello-0.2.0.nlplugin
+   ```
+
+</Steps>
+
+When a user installs this package, the browser follows the chain from the pinned key to
+the new one, and pins the new key.
+
+### Rotate again
+
+Run `devkit key rotate` with the same `--out` file. It adds a statement to the chain
+instead of starting a new one:
+
+```sh title="Terminal"
+devkit key rotate --old new.key --new newer.key --id org.example.hello --out key-rotation.json
+```
+
+Keep every statement in the file. A user who skipped versions signed by a key in the
+middle can still follow the chain. A chain holds at most 16 statements. Every statement
+names your plugin's id, so one chain serves one plugin.
+
+## If you lose your key
+
+A lost key cannot be rotated. Rotation needs the old key's signature.
+
+You can still publish the plugin, signed with a new key. Each user must uninstall the old
+one and install the new one as a new plugin. Their settings and stored data for it are
+lost.
+
+<Aside type="caution">
+Back up the key file and its passphrase, separately, somewhere that is not your
+development machine. Anyone with both can sign updates your users will accept.
+</Aside>
+
+## Publishing
+
+Marketplaces and official plugins have steps of their own. See
+[Publishing](/docs/plugins/publish/).

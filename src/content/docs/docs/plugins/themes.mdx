@@ -1,0 +1,263 @@
+---
+title: Themes
+description: Write a theme.json with colours, shape and motion, check it against the browser's contrast rules, and package themes as a plugin that runs no code.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+You can ship themes for the browser's own interface. A theme package is a plugin with no
+code. Make a folder with a manifest, an `icon.png` and one file per theme:
+
+```json title="dusk/plugin.json"
+{
+  "manifest_version": 1,
+  "id": "org.example.themes",
+  "name": "Dusk theme",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Dusk, a dark blue-violet theme with a light variant. It runs no code and reads nothing.",
+  "publisher": { "name": "Example" },
+  "icon": "icon.png",
+  "contributes": {
+    "themes": [{ "id": "dusk", "file": "themes/dusk.json" }]
+  }
+}
+```
+
+```json title="dusk/themes/dusk.json"
+{
+  "schema": 1,
+  "id": "org.example.themes.dusk",
+  "name": "Dusk",
+  "dark": { "ground": "#16161d", "surface": "#202029", "accent": "#7f8cff" },
+  "light": { "accent": "#4b55c9" }
+}
+```
+
+Check the theme with the browser's own rules, then check and pack the package. The
+theme check is a small tool in
+[uqlock/plugin-themes](https://github.com/uqlock/plugin-themes). Run it from a checkout
+next to your `dusk` folder:
+
+```sh title="terminal"
+git clone https://github.com/uqlock/plugin-themes
+cd plugin-themes
+cargo run --locked --manifest-path tools/check/Cargo.toml -- ../dusk
+cd ..
+devkit check dusk
+devkit pack dusk
+```
+
+`devkit check` does not check themes. The browser checks them at install, with the same
+code as `tools/check`. Then sign the package as described in
+[Publishing](/docs/plugins/publish/).
+
+## What a theme changes
+
+A theme sets the colours, corners, glass, shadows, motion curve and font of everything
+the browser draws itself. That includes the sidebar, the top bar, menus, cards, sheets,
+settings, the new tab and error pages, and the developer tools' dock. It never changes
+web pages.
+
+The user picks a theme in Settings › Appearance › Themes. "Light or dark" picks the
+variant; it is not part of a theme. The accent, density, corners and glass controls
+still apply over your theme. When the system asks for more contrast, the browser draws
+with its own High contrast theme instead, unless the user turned that off.
+
+<figure class="shot"><img src="/docs/img/theme-pack-plum.webp" alt="The browser window in a light violet theme: a pale lilac sidebar with tabs and a group, and a white page beside it." width="1440" height="900" loading="lazy" /><figcaption>Plum, light variant, from the Theme Pack.</figcaption></figure>
+
+## `theme.json`
+
+| Field | Rules |
+|---|---|
+| `schema` | `1`. A file of another schema is refused. |
+| `id` | 3 to 128 bytes. Two or more labels of lowercase ASCII letters, digits and `-`, with no label starting or ending with `-`. In a package, it must start with the plugin's id and a dot. `builtin.` is reserved. |
+| `name` | 1 to 48 characters, without control, formatting or invisible characters. |
+| `dark`, `light` | One or both. A variant you leave out is the Default theme's. `null` is refused. |
+| `layout` | Optional. See [Layouts](#layouts). |
+
+Unknown or repeated fields and tokens are refused, and so is a file over 64 KiB.
+
+### Tokens
+
+Each variant sets any of these tokens. A token you leave out keeps the Default theme's
+value.
+
+| Token | What it is |
+|---|---|
+| `ground` | The window behind the sidebar and around the pages. Opaque. |
+| `surface` | Raised panels: menus, cards, sheets. Opaque. |
+| `fill`, `fill-hover`, `fill-active` | Controls at rest, under the pointer and pressed. |
+| `hairline` | Separators and outlines. |
+| `text`, `text-2`, `text-3`, `text-4` | Text, from the most to the least prominent. |
+| `text-off` | Text of disabled controls only. |
+| `focus` | The focus outline. |
+| `accent` | Selections, switches and highlights. |
+| `good`, `warn`, `bad` | Success, warnings and errors. |
+| `bar` | Progress bars. |
+| `tint-blue` to `tint-gray` | The eight workspace and group colours. |
+| `radius-s`, `radius-m`, `radius-l` | 0 to 24 DIP. |
+| `density` | `compact`, `regular` or `spacious`. |
+| `glass-blur` | 0 to 40 DIP. 0 turns the glass off. |
+| `glass-opacity` | 0.6 to 1. |
+| `shadow` | 0 to 1: the strength of every shadow. |
+| `motion-curve` | `[x1, y1, x2, y2]`, a cubic Bézier. x in 0 to 1, y in −0.5 to 1.5. Reduced motion still wins. |
+| `font` | `system-ui`, `sans-serif`, `serif`, or an installed family of 1 to 64 letters, digits, spaces and `-`. |
+
+Colours are `#rrggbb` or `#rrggbbaa`, nothing else. Text on the accent is not a token:
+the browser picks white or black, whichever reads.
+
+### Rules
+
+The browser checks each variant as it resolves over the Default theme. A theme that
+breaks a rule is refused, never adjusted.
+
+- **Contrast** (WCAG 2.2): `text` and `text-2` at least 4.5:1 against `ground` and
+  `surface`. `text-3` and `text-4` 3:1. `text-off` 1.5:1. `accent`, `good`, `warn`,
+  `bad` and `bar` 3:1 against `surface`. A colour with alpha is measured as it shows.
+- **Polarity**: `ground` and `surface` are opaque. Their relative luminance is at most
+  0.18 in `dark` and at least 0.4 in `light`.
+- **Hues**, measured over `surface`: `bad` 345° to 20°, `warn` 25° to 55°, `good` 85°
+  to 170°. Each has an HSL saturation of at least 30 %.
+
+A refusal names the variant, the token and the rule:
+
+```text
+error: themes/dusk.json: light: text-2 has a contrast of 2.02:1 against ground, below the 4.5:1 required
+```
+
+## Layouts
+
+A theme may also arrange the window. Write the layout in JSX with
+`@uqlock/widgets/layout`:
+
+```tsx title="dusk.tsx"
+import { eq, layout, Dock, Footer, NavButtons, Omnibox, Page, Row, Show, Sidebar,
+  Spacer, TabList, TopBar, Window } from "@uqlock/widgets/layout";
+
+export const dusk = layout("dusk", ({ window }) => (
+  <Window>
+    <TopBar height={40}>
+      <NavButtons /><Spacer /><Omnibox /><Spacer />
+    </TopBar>
+    <Row>
+      <Show when={eq(window.width, "narrow")} fallback={<Sidebar width={320}><TabList /><Footer /></Sidebar>}>
+        <Sidebar width={200}><TabList /></Sidebar>
+      </Show>
+      <Row><Page /><Dock /></Row>
+    </Row>
+  </Window>
+));
+```
+
+```sh title="terminal"
+node node_modules/@uqlock/widgets/bin/build.mjs --out build dusk.tsx
+```
+
+This writes `build/dusk.layout.json`. Put its contents in `theme.json` as `layout`.
+
+<Aside type="caution" title="Layouts are checked, not applied">
+The browser checks a theme's layout when it reads the theme, and refuses the theme if
+the layout breaks a rule. It does not use installed themes' layouts yet. The window
+always has the browser's own layout.
+</Aside>
+
+### Nodes
+
+| JSX | Kind | What it is |
+|---|---|---|
+| `<Window>` | `window` | The whole window. The root, and only the root. |
+| `<TopBar height>` | `top_bar` | The bar across the top. `height` 32 to 64. |
+| `<Sidebar width>` | `sidebar` | The sidebar. `width` 52 to 400. |
+| `<Row>`, `<Column>` | `row`, `column` | Regions side by side, or one above the other. |
+| `<Page />` | `page` | The page area. |
+| `<Dock />` | `dock` | The developer tools' dock. |
+| `<Omnibox />` | `omnibox` | The address field with its lock. |
+| `<TabList />` | `tab_list` | Pinned tabs and the tab list. |
+| `<NavButtons />` | `nav_buttons` | Home, back, forward and reload. |
+| `<Footer />`, `<Workspaces />`, `<Downloads />` | `footer`, `workspaces`, `downloads` | The footer row's pieces. |
+| `<Spacer />` | `spacer` | Empty space. In the top bar it moves the window. |
+| `<Placement id>` | `placement` | Where the widgets of a placement go. |
+| `<Show>`, `<Switch>` | `when` | A branch on a setting or the window's width. |
+
+Branches test with `eq` and `ne` on `settings.address_bar` (`"sidebar"` or `"top"`),
+`settings.sidebar_side` (`"left"` or `"right"`), `settings.compact`,
+`settings.dock_side` (`"right"` or `"bottom"`) and `window.width` (`"narrow"` below
+960 DIP, `"regular"`, or `"wide"` from 1600 DIP). The build refuses HTML, widget
+components, unknown props and tests of anything else.
+
+### Layout rules
+
+The browser checks a layout in every combination of the settings it reads and every
+width class. One broken combination refuses the whole layout, and the refusal names it.
+
+- Exactly one `omnibox`, `tab_list`, `page`, `top_bar`, `sidebar` and `dock`. At most
+  one `nav_buttons`, `footer`, `workspaces`, `downloads` and each placement.
+- The top bar keeps at least one `spacer`.
+- The page keeps at least 400 × 300 DIP.
+- Pieces stand only in the top bar or the sidebar.
+- The window is the top bar above a row of the sidebar and the page area, in either
+  order. The page area is the `page` then the `dock`, in a `row` or a `column`.
+- At most 16 levels and 256 nodes, counting both branches of every `when`.
+
+## Theme packages
+
+A package with only themes gets its own install card. The card says the package cannot
+run code or read anything. Its themes must be its own: every theme id starts with the
+plugin's id.
+
+A plugin with logic can switch the browser to one of its own themes with
+`applyTheme(id)`. That needs the capability
+[`theme.apply`](/docs/plugins/capabilities/#cap-theme-apply), and works at most 10 times a
+minute. It cannot switch to a built-in theme or another plugin's.
+
+## Worked example: Theme Pack
+
+[uqlock/plugin-themes](https://github.com/uqlock/plugin-themes) holds five themes, each
+with a light and a dark variant. Its `package/` folder is the package:
+
+```json title="package/plugin.json (part)"
+"id": "com.uqlock.themes",
+"contributes": {
+  "themes": [
+    { "id": "dune", "file": "themes/dune.json" },
+    { "id": "abyss", "file": "themes/abyss.json" },
+    { "id": "plum", "file": "themes/plum.json" },
+    { "id": "graphite", "file": "themes/graphite.json" },
+    { "id": "solstice", "file": "themes/solstice.json" }
+  ]
+}
+```
+
+Each theme sets every colour token in both variants, plus its own shape and motion.
+Plum's dark variant, in part:
+
+```json title="package/themes/plum.json (part)"
+"id": "com.uqlock.themes.plum",
+"name": "Plum",
+"dark": {
+  "ground": "#1a1520",
+  "surface": "#251e2d",
+  "text": "#f6effdeb",
+  "text-2": "#f6effdb8",
+  "accent": "#b08af0",
+  "good": "#6fc89a",
+  "warn": "#e8b55a",
+  "bad": "#f47b8a",
+  "radius-m": 14,
+  "radius-l": 22,
+  "glass-blur": 24,
+  "motion-curve": [0.2, 1.15, 0.35, 1]
+}
+```
+
+The texts use alpha over the ground, so one colour gives four levels of prominence. The
+motion curve overshoots a little, for a bounce. There is nothing to build:
+
+```sh title="terminal"
+cargo run --locked --manifest-path tools/check/Cargo.toml -- package
+devkit check package
+devkit pack package
+```
+
+The Theme Pack is listed in the official marketplace. <Next />

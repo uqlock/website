@@ -1,0 +1,289 @@
+---
+title: Widgets
+description: Write widgets in JSX with the @uqlock/widgets SDK, choose where they go in the window, and build them into widget files with devkit.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+
+You can add small panels of your own to the sidebar, the top bar, the footer and the new
+tab page. Start from the widget template:
+
+```sh title="terminal"
+devkit new hello --id org.example.hello --template js-widget
+npm --prefix hello install --save-dev @uqlock/widgets
+devkit build hello
+devkit check hello/dist
+```
+
+The template has one widget:
+
+```tsx title="hello/src/widgets/hello.tsx"
+import { Stack, Text, widget } from "@uqlock/widgets";
+
+export const hello = widget(
+  { id: "hello", title: "Hello", placements: { "sidebar.top": { sizes: ["s"] } } },
+  () => (
+    <Stack>
+      <Text tone="accent">Hello</Text>
+    </Stack>
+  ),
+);
+```
+
+`devkit build` compiles it into `dist/widgets/hello.json`. The manifest points to that
+file:
+
+```json title="hello/plugin.json (part)"
+"contributes": { "widgets": [{ "id": "hello", "file": "widgets/hello.json" }] }
+```
+
+Load `hello/dist` as described in [Getting started](/docs/plugins/getting-started/).
+Then open the profile menu, choose **Arrange widgets** and place the widget.
+
+## Static and logic widgets
+
+A widget is one of two kinds. The SDK decides which from what you write.
+
+- A **static widget** uses only literals, `<For>`, `<Show>`, `<Switch>`, bindings to
+  `data` and `config`, and actions named by a string. No code of yours runs. The build
+  turns it into a tree the browser draws.
+- A **logic widget** uses hooks (`useState`, `useStorage` and others) or event handlers
+  such as `onPress`. It runs in the plugin host. It needs a logic module in the
+  manifest.
+
+The build marks each widget file with `"logic": false` or `"logic": true`.
+
+<Aside type="caution" title="What is not drawn yet">
+The browser does not fetch data sources yet, and per-copy configuration is empty. A
+binding to `data` or `config` in a static widget shows a dash. Times are shown in UTC.
+Links are not clickable, and package images and icons show a placeholder. Use a logic
+widget when you need live values.
+</Aside>
+
+## One widget, several sizes
+
+The build calls your render function once per size. `size` is a plain string, so you can
+branch on it:
+
+```tsx title="src/widgets/focus.tsx"
+import { Badge, Icon, Stack, Text, widget } from "@uqlock/widgets";
+
+export const focus = widget(
+  {
+    id: "focus",
+    title: "Focus",
+    placements: {
+      "sidebar.top": { sizes: ["s", "m"] },
+      "titlebar.trailing": { sizes: ["chip"] },
+    },
+    default_placement: { placement: "sidebar.top", size: "s" },
+  },
+  ({ size }) =>
+    size === "chip" ? (
+      <Badge tone="accent">Focus</Badge>
+    ) : (
+      <Stack direction="row" gap="small">
+        <Icon name="star" />
+        <Stack>
+          <Text tone="accent">Focus</Text>
+          {size === "m" && <Text size="small">One thing at a time</Text>}
+        </Stack>
+      </Stack>
+    ),
+);
+```
+
+The widget file then holds one layout per size: `s`, `m` and `chip`. List each widget
+file in `contributes.widgets`.
+
+### Widget fields
+
+| Field | Rules |
+|---|---|
+| `id` | `a-z`, `0-9`, `_` and `-`, 1 to 32 characters, unique in the plugin. |
+| `title` | Plain text, 1 to 48 characters. Shown in the widget's frame and the widget library. |
+| `placements` | Placement names, each with the sizes the widget supports there. |
+| `default_placement` | Optional. Where the widget goes when nothing is stored yet. |
+| `data` | Optional. The id of one of the plugin's data sources. Not fetched yet. |
+| `config` | Optional. A schema for per-copy configuration. Not used yet. |
+| `multiple` | Optional. Whether the user may place several copies. |
+| `pause_when_hidden` | Optional. Whether updates follow the widget's visibility. |
+
+## Placements
+
+These placements are drawn today. Each one accepts only the sizes listed. The limits
+count placed copies.
+
+| Placement | Where | Sizes | Per plugin | All plugins |
+|---|---|---|---|---|
+| `titlebar.leading` | Start of the top bar | `icon`, `chip` | 1 | 3 |
+| `titlebar.trailing` | End of the top bar | `icon`, `chip` | 2 | 6 |
+| `sidebar.top` | Top of the sidebar | `s`, `m`, `l` | 3 | 8 |
+| `sidebar.bottom` | Bottom of the sidebar | `row`, `s`, `m`, `l` | 3 | 8 |
+| `sidebar.compact` | Compact sidebar | `icon` | 2 | 6 |
+| `footer` | Sidebar footer | `icon` | 2 | 4 |
+| `status` | Status area | `row` | 1 | 8 |
+| `newtab.grid` | New tab page grid | `1x1`, `2x1`, `2x2` | 4 | 12 |
+
+The title bar placements show only while the top bar is shown. At most 64 copies are
+placed in all. The new tab page of a private tab or a container shows no plugin
+widgets.
+
+Widget files may also name the other placements of the catalog: `titlebar.center`,
+`sidebar.between`, `sidebar.panel`, `tab.accessory`, `group.header`,
+`workspace.switcher`, `omnibox.leading`, `omnibox.trailing`, `newtab.page`,
+`settings.section`, `menu.header`, `downloads.sheet`, `page.floating` and `dock.panel`.
+They are accepted but not offered yet. A plugin that draws the whole new tab page does
+so as a replaced piece of the interface, which the user must accept first.
+
+### Sizes
+
+Sizes are in DIP. The browser lays out your tree inside the size. A tree never sets
+pixel sizes.
+
+| Size | Box |
+|---|---|
+| `icon` | 28 × 28 |
+| `chip` | 28 high, 48 to 200 wide |
+| `row` | Full width × 32 |
+| `s`, `m`, `l` | Full width × 56, 112 and 224 |
+| `1x1`, `2x1`, `2x2` | New tab grid cells of 160 × 120, with 12 between them |
+
+## Components
+
+All components come from `@uqlock/widgets`.
+
+| Group | Components |
+|---|---|
+| Layout | `Stack` (`direction` row or column, `gap` none, small, medium or large), `Grid` (`columns`, up to 4), `Divider`, `Spacer` |
+| Text and values | `Text` (`tone`, `size` small or body), `Num` (`integer`, `percent`, `bytes`, `decimal:0` to `decimal:6`), `Time` (`relative`, `clock`, `date`), `Badge`, `Link` (`https` only) |
+| Pictures | `Icon` (a name from the icon set), `Image` (a package image, `fit` contain or cover) |
+| Charts | `Progress`, `Meter`, `Sparkline`, `Chart` (bar or line, up to 4 series of 200 points) |
+| Lists | `List`, `ListItem` |
+| Controls | `Button`, `Toggle`, `Select` (up to 50 options), `TextInput` (up to 1,000 characters) |
+| Control flow | `Show`, `Switch`, `Match`, `For` (up to 100 items) |
+
+Tones are `neutral`, `accent`, `positive`, `warning` and `danger`. Icon names are
+`book`, `box`, `briefcase`, `check`, `chevron_down`, `chevron_right`, `chevron_up`,
+`close`, `code`, `copy`, `download`, `edit`, `eye`, `file`, `folder`, `folder_open`,
+`gear`, `globe`, `heart`, `home`, `keyboard`, `layers`, `link`, `moon`, `more`, `muted`,
+`pin`, `plus`, `search`, `sparkle`, `speaker`, `star`, `sun`, `trash` and `user`.
+
+The helpers `eq`, `ne`, `lt`, `gt` and `exists` build conditions for `Show` and
+`Match`. `format` writes a bound number in the interface's locale.
+
+### Limits the browser checks
+
+The browser checks every tree before it keeps it:
+
+- at most 500 nodes, at most 12 levels deep;
+- at most 2,000 characters per text;
+- unknown fields are refused;
+- text is plain: control, bidi and zero-width characters are refused;
+- links must be `https`;
+- a text input is never a password field.
+
+## Logic widgets
+
+A logic widget renders with hooks, like a small component. This is the demo plugin from
+`examples/plugins/demo-counter` in [uqlock/devkit](https://github.com/uqlock/devkit),
+shortened:
+
+```tsx title="src/widgets.tsx (shortened)"
+import { Button, Stack, Text, useInterval, useState, useStorage, widget } from "@uqlock/widgets";
+
+export const counter = widget(
+  {
+    id: "counter",
+    title: "Demo counter",
+    placements: { "sidebar.top": { sizes: ["s", "m"] }, "sidebar.bottom": { sizes: ["s", "m"] } },
+    default_placement: { placement: "sidebar.top", size: "s" },
+  },
+  () => {
+    const [stored, setStored] = useStorage<number>("count");
+    const count = stored ?? 0;
+    const [shown, setShown] = useState(0);
+    useInterval(() => setShown((n) => n + 1), 1000);
+    return (
+      <Stack gap="small">
+        <Text tone={count > 0 ? "accent" : "neutral"}>Count: {count}</Text>
+        <Button key="add" tone="accent" onPress={() => setStored(count + 1)}>
+          +1
+        </Button>
+        <Text size="small">Shown for {shown} s</Text>
+      </Stack>
+    );
+  },
+);
+```
+
+The logic module exports what `logic()` returns, with every logic widget:
+
+```ts title="src/logic.tsx"
+import { logic } from "@uqlock/widgets";
+import { counter } from "./widgets.tsx";
+
+export const { start, handle } = logic([counter]);
+```
+
+The manifest names the built module and the widget file:
+
+```json title="plugin.json (part)"
+"logic": { "module": "build/logic.js" },
+"storage": { "mode": "local" },
+"contributes": { "widgets": [{ "id": "counter", "file": "build/counter.json" }] }
+```
+
+### Hooks
+
+| Hook | What it gives |
+|---|---|
+| `useState(initial)` | State of this copy. Setting it renders the copy again. |
+| `useEffect(effect, deps)` | Runs after the tree was sent, and again when `deps` change. |
+| `useStorage(key)` | A value of the plugin's store. `undefined` until the browser answered. Setting it stores the value. |
+| `useConfig()` | The plugin's settings values. They update when the user changes them. |
+| `useInterval(callback, ms)` | A browser timer while the copy is shown. At least 1,000 ms. |
+| `useEvent(kind, handler)` | Each event of `kind`. The manifest must list the kind. |
+| `useGrants()` | The capabilities the plugin holds now. |
+| `useMenu()` | Opens a menu from a control's use. |
+| `useData(source)` | The last data of a data source. Data sources are not fetched yet. |
+
+Give every control a `key`. A control's use reaches your handler only if the copy still
+shows that control. A menu or a modal opens only within 2 seconds of a use of one of
+your own controls. See [Plugin logic](/docs/plugins/logic/) for modals and requests.
+
+### What happens while it runs
+
+- A copy shows "Loading…" until the plugin draws it. Placing a copy loads the plugin.
+- After 30 seconds without work the plugin is unloaded. The last tree stays on screen.
+- The next load starts your logic again. Only what you stored is kept, so keep state
+  that must survive in `useStorage`.
+- The browser draws a tree only when the whole tree passes its checks. A refused update
+  keeps the last tree, and your plugin is told.
+- A plugin can update its widgets at most 50 times a second.
+
+## How `devkit build` finds your widgets
+
+For a JavaScript project, `devkit build` reads:
+
+- every `.tsx` or `.ts` file in `src/widgets/`, or a single `src/widgets.tsx`;
+- `src/logic.tsx` or `src/logic.ts`, when the manifest names a logic module.
+
+It writes each exported widget as a JSON file named after its id. The files go into the
+folder that the manifest's `contributes.widgets` files are in. It bundles the logic
+into the `.js` file the manifest names. Everything goes into `dist/`, which is what you
+check, pack and sign.
+
+Define every widget, logic widgets included, in `src/widgets/` or `src/widgets.tsx`.
+`src/logic.tsx` imports them from there. A widget defined only in the logic module is
+never written as a widget file, and the build fails because the manifest names a file
+it did not make.
+
+You can also call the SDK's compiler yourself:
+
+```sh title="terminal"
+node node_modules/@uqlock/widgets/bin/build.mjs --out build src/widgets.tsx \
+  --logic src/logic.tsx --logic-out build/logic.js
+```
+
+`devkit check` does not check widget layouts. The browser checks them when it loads the
+plugin.

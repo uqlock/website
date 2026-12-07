@@ -20,4 +20,21 @@ export const sidebar = [
       "docs/browser/reporting-issues",
     ],
   },
+  {
+    label: "Building plugins",
+    items: [
+      "docs/plugins",
+      "docs/plugins/getting-started",
+      "docs/plugins/manifest",
+      "docs/plugins/capabilities",
+      "docs/plugins/widgets",
+      "docs/plugins/logic",
+      "docs/plugins/address-bar",
+      "docs/plugins/settings",
+      "docs/plugins/storage-and-network",
+      "docs/plugins/testing",
+      "docs/plugins/keys",
+      "docs/plugins/themes",
+    ],
+  },
 ];

@@ -1,0 +1,101 @@
+---
+title: Building plugins
+description: What a Nyzuri Browser plugin can add to the browser, how it runs, and where to start building one.
+---
+import NavCard from "../../../../components/docs/NavCard.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+This is a whole plugin. It adds a widget that says "Hello" to the sidebar:
+
+```json title="plugin.json"
+{
+  "manifest_version": 1,
+  "id": "org.example.hello",
+  "name": "Hello",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "A widget written in JSX.",
+  "publisher": { "name": "Example" },
+  "icon": "icon.png",
+  "contributes": { "widgets": [{ "id": "hello", "file": "widgets/hello.json" }] }
+}
+```
+
+```tsx title="src/widgets/hello.tsx"
+import { Stack, Text, widget } from "@uqlock/widgets";
+
+export const hello = widget(
+  { id: "hello", title: "Hello", placements: { "sidebar.top": { sizes: ["s"] } } },
+  () => (
+    <Stack>
+      <Text tone="accent">Hello</Text>
+    </Stack>
+  ),
+);
+```
+
+`devkit new` writes both files for you. `devkit build` turns the widget into
+`widgets/hello.json`. [Get started](/docs/plugins/getting-started/) takes you from
+there to an installed plugin.
+
+## What a plugin can add
+
+A plugin is a signed package: a manifest, `plugin.json`, and the files it names. It can
+add any of these:
+
+- **Widgets** in the sidebar, written in JSX with the SDK. A widget can be static, or
+  driven by the plugin's logic. See [Widgets](/docs/plugins/widgets/).
+- **Logic**: code in WebAssembly or JavaScript that answers events, commands and
+  controls. It can show notices, keep data and fetch from hosts it was allowed. See
+  [Logic](/docs/plugins/logic/).
+- **An address-bar keyword**. Typing it and a space sends the rest to the plugin, which
+  answers with rows. A one-character prefix and live suggestions come with the next
+  release <Next />. See [Address bar](/docs/plugins/address-bar/).
+- **Commands**, with entries in context menus and suggested shortcuts.
+- **Settings**, drawn by the browser from a schema. See
+  [Settings](/docs/plugins/settings/).
+- **Themes**. A package with themes only cannot run code or read anything. See
+  [Themes](/docs/plugins/themes/).
+- **Filter lists**, **request rules**, and **style sheets and scripts** for the pages
+  you name.
+- **A new tab page** of its own, if the user accepts it.
+
+## How a plugin runs
+
+- **The manifest lists everything.** Every capability, file and contribution is in
+  `plugin.json`. The browser refuses any request the manifest does not cover.
+- **Users decide.** The install card shows what the plugin may do, grouped by grade.
+  Users can turn grants off later. See [Capabilities](/docs/plugins/capabilities/).
+- **Logic runs apart.** Plugin logic runs in a separate process, a plugin host. It
+  reaches the browser only through requests the browser checks.
+- **Packages are signed.** The browser pins the publisher's key at install. It accepts
+  updates only from that key, or from a key that key handed over to. See [Publisher keys](/docs/plugins/keys/).
+
+While you develop, load your plugin unpacked with `--load-plugin` on a throwaway
+profile. To share it, pack and sign it. See [Publishing](/docs/plugins/publish/).
+
+Plugins run on Linux only.
+
+## Tools
+
+- **devkit** makes, builds, checks, packs and signs plugins. Install it from
+  [its repository](https://github.com/uqlock/devkit).
+- **[`@uqlock/widgets`](https://www.npmjs.com/package/@uqlock/widgets)** is the
+  JavaScript SDK on npm: widgets in JSX, logic and a test harness.
+
+## Pages in this section
+
+<div class="nz-cards">
+  <NavCard icon="book" title="Get started" href="/docs/plugins/getting-started/" description="Make, build, check, pack and sign your first plugin." />
+  <NavCard icon="file" title="The manifest" href="/docs/plugins/manifest/" description="Every field of plugin.json and its limits." />
+  <NavCard icon="shield" title="Capabilities" href="/docs/plugins/capabilities/" description="What a plugin may do, and how users allow it." />
+  <NavCard icon="widget" title="Widgets" href="/docs/plugins/widgets/" description="Draw in the sidebar with JSX." />
+  <NavCard icon="code" title="Logic" href="/docs/plugins/logic/" description="Answer events, commands and controls." />
+  <NavCard icon="globe" title="Address bar" href="/docs/plugins/address-bar/" description="Answer what users type after your keyword." />
+  <NavCard icon="gear" title="Settings" href="/docs/plugins/settings/" description="Give your plugin settings users can change." />
+  <NavCard icon="archive" title="Storage and network" href="/docs/plugins/storage-and-network/" description="Keep data and fetch from the web." />
+  <NavCard icon="sparkle" title="Testing" href="/docs/plugins/testing/" description="Test your logic with Node." />
+  <NavCard icon="key" title="Publisher keys" href="/docs/plugins/keys/" description="Sign packages and rotate keys." />
+  <NavCard icon="sun" title="Themes" href="/docs/plugins/themes/" description="Change the browser's colours and layout." />
+  <NavCard icon="box" title="Publishing" href="/docs/plugins/publish/" description="Share your plugin with other people." />
+</div>

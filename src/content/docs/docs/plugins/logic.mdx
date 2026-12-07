@@ -1,0 +1,271 @@
+---
+title: Plugin logic
+description: Write a plugin's logic in TypeScript with the SDK, answer commands and events, and call the requests the browser carries out for your plugin.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+You can give a plugin code that answers the user. This plugin greets whoever you name
+after `hi` in the address bar. Choosing its row shows a notice and counts the greetings.
+
+```json title="greeter/plugin.json"
+{
+  "manifest_version": 1,
+  "id": "org.example.greeter",
+  "name": "Greeter",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Type hi and a name in the address bar to get a greeting.",
+  "publisher": { "name": "Example" },
+  "icon": "icon.png",
+  "logic": { "module": "build/logic.js" },
+  "capabilities": { "required": ["omnibox.keyword", "notify"] },
+  "storage": { "mode": "session" },
+  "contributes": {
+    "omnibox": { "keyword": "hi" },
+    "commands": [{ "id": "greet", "title": "Greet" }]
+  }
+}
+```
+
+```ts title="greeter/src/logic.ts"
+import { log, logic, notify, onCommand, onOmniboxInput, storage, suggest } from "@uqlock/widgets";
+
+// The name typed after "hi", for the command the row runs.
+let name = "";
+
+onOmniboxInput(({ input, text }) => {
+  name = text.trim();
+  const rows = name === "" ? [] : [{ title: `Greet ${name}`, detail: "Shows a notice", key: "greet" }];
+  suggest(input, rows).catch((e: unknown) => log("error", `cannot answer: ${String(e)}`));
+});
+
+onCommand("greet", () => {
+  greet(name).catch((e: unknown) => log("warn", `cannot greet: ${String(e)}`));
+});
+
+async function greet(who: string): Promise<void> {
+  const count = ((await storage.get<number>("count")) ?? 0) + 1;
+  await storage.set("count", count);
+  await notify(`Hello, ${who}! Greeting number ${count}.`);
+}
+
+export const { start, handle } = logic([]);
+```
+
+Make the project from the widget template, remove its widget, and put the two files
+above in place of its `plugin.json` and as `src/logic.ts`:
+
+```sh title="terminal"
+devkit new greeter --id org.example.greeter --template js-widget
+rm -r greeter/src/widgets
+npm --prefix greeter install --save-dev @uqlock/widgets
+devkit build greeter
+devkit check greeter/dist
+```
+
+`devkit build` bundles `src/logic.ts` into `dist/build/logic.js`. Load `greeter/dist` and
+grant both capabilities. Then type `hi Ada` in the address bar.
+
+## How logic runs
+
+Your module exports two functions, `start` and `handle`. `logic()` makes both for you.
+Pass it your logic widgets, or an empty list.
+
+- The browser starts your logic when something needs it: a command, an event that
+  wakes the plugin, address-bar input or a placed logic widget.
+- Each thing the browser sends is one call of `handle`. The SDK turns it into a call
+  of your handler.
+- After 30 seconds without work the plugin is unloaded. Variables are lost. Keep what
+  must survive in the [store](/docs/plugins/storage-and-network/).
+
+Your logic runs in a plugin host, a process of its own outside the browser. The design
+is in ADR 0018 of the browser's repository. These parts of it are tested:
+
+- A JavaScript plugin runs in the JavaScript host, alone in its process.
+- A plugin that lists a sensitive capability, or `omnibox.suggest` <Next />, never shares a
+  host with another plugin.
+- A call that runs past its deadline or its memory limit is ended, even if the plugin
+  catches the error. The host keeps serving. Set the memory limit with `memory_mib` in the manifest's `logic`.
+- `eval`, `Function` and the other function constructors throw. Imports fail: bundle
+  everything into one module, as `devkit build` does.
+
+The host has no `setTimeout`, `console`, `fetch`, `URL` or `TextEncoder`. Code that uses
+them throws when it runs. `devkit build` warns about such globals. Use the SDK's `log`
+and `net.fetch` instead. For a repeating timer, use `useInterval` in a logic widget.
+
+## Commands
+
+Declare commands in the manifest's `contributes.commands`. Then handle each one:
+
+```ts
+onCommand("greet", (context, gesture) => {
+  // context: the fields the menu entry receives, or {}
+  // gesture: a token for requests that need a user action
+});
+```
+
+A command runs when the user chooses one of your address-bar rows, a menu entry, a
+button on one of your notices, or a hotkey. A hotkey you suggest in
+`contributes.hotkeys` stays off until the user turns it on.
+
+`gesture` is a token for this one use. `clipboard_write` and `settings_open` need it.
+It works once, for 2 seconds, and only for your own plugin.
+
+## Requests
+
+Everything your logic does outside itself is a request to the browser. The SDK has
+helpers for the common ones. For the others, call `request()` with the request's fields:
+
+```ts
+import { request } from "@uqlock/widgets";
+
+const answer = await request({ req: "tabs_list" });
+```
+
+Every helper and `request()` return a promise. A refused request rejects with a
+`RequestError` that has a `code` and a `detail`:
+
+| Code | Meaning |
+|---|---|
+| 400 | The request is malformed or a value is out of range. |
+| 403 | The plugin does not hold the capability, or the gesture is missing or used. |
+| 404 | Not found. Tabs a plugin may not see answer 404 too. |
+| 409 | Another plugin's modal is open. |
+| 413 | Too large. |
+| 423 | The store is not open. |
+| 429 | Over a rate limit. |
+| 503 | Not available in this version. |
+| 507 | Over the store's quota. |
+
+### What the browser answers
+
+| Request | SDK helper | Capability | Notes |
+|---|---|---|---|
+| `storage_get`, `storage_set`, `storage_delete`, `storage_list`, `storage_usage` | `storage.*`, `useStorage` | none | See [Storage and network](/docs/plugins/storage-and-network/). |
+| `config_get` | `getConfig`, `useConfig` | none | The plugin's settings values. |
+| `timer_set`, `timer_clear` | `useInterval` | none | |
+| `widget_render`, `widget_patch` | logic widgets | none | |
+| `modal_open`, `modal_update`, `modal_close` | `openModal`, `updateModal`, `closeModal` | none | Opens only within 2 s of a use of your own control. One modal on screen. |
+| `menu_open` | `useMenu` | none | Same rule as modals. |
+| `notify` | `notify` | [`notify`](/docs/plugins/capabilities/#cap-notify) | Shown with your plugin's name. One per 10 s. Buttons run only your own commands. |
+| `clipboard_write` | `request` | [`clipboard.write`](/docs/plugins/capabilities/#cap-clipboard-write) | Needs a fresh gesture of one of your commands. |
+| `settings_open` | `request` | none | Opens your settings. Needs a gesture. |
+| `omnibox_suggestions` | `suggest` | [`omnibox.keyword`](/docs/plugins/capabilities/#cap-omnibox-keyword) | See [Address bar](/docs/plugins/address-bar/). |
+| `net_fetch`, `net_cancel` | `net.fetch` | `net:<host>` | See [Storage and network](/docs/plugins/storage-and-network/). |
+| `tabs_list`, `tab_get` | `request` | [`tabs.read`](/docs/plugins/capabilities/#cap-tabs-read) | Fields depend on your grade: addresses need `tabs.origins` or `tabs.urls`. |
+| `tab_open` | `tabs.open` | [`tabs.write`](/docs/plugins/capabilities/#cap-tabs-write) | `http` or `https` only. |
+| `tab_close`, `tab_activate`, `tab_move`, `tab_pin`, `tab_mute` | `request` | [`tabs.write`](/docs/plugins/capabilities/#cap-tabs-write) | `tab_activate` only for a tab of the workspace on screen. |
+| `workspaces_list`, `groups_list` | `request` | [`workspaces.read`](/docs/plugins/capabilities/#cap-workspaces-read) | |
+| `workspace_create`, `workspace_rename`, `workspace_style`, `group_create`, `group_rename`, `group_recolour` | `request` | [`workspaces.write`](/docs/plugins/capabilities/#cap-workspaces-write) | |
+| `downloads_list` | `request` | [`downloads.read`](/docs/plugins/capabilities/#cap-downloads-read) | |
+| `theme_apply` | `applyTheme` | [`theme.apply`](/docs/plugins/capabilities/#cap-theme-apply) | Only your plugin's own themes. |
+| `page_post` | `postToPage` | [`page.scripts`](/docs/plugins/capabilities/#cap-page-scripts) | To your content scripts in a tab. At most 16,384 characters. |
+
+Plugins without `tabs.private` never see private tabs or private groups. For them,
+those tabs do not exist: requests that name one answer 404, and lists leave them out.
+
+These requests decode but are not carried out yet. They answer 503: `events_set`,
+`widget_badge`, `capability_request`, `history_query`, `shield_page`, `page_snapshot`,
+and `net_fetch` with `stream`.
+
+### Rate limits
+
+| What | Limit |
+|---|---|
+| Requests in general | 50 a second, bursts up to 200 |
+| Storage requests | 200 a second |
+| Widget updates | 50 a second |
+| Notices | 1 every 10 seconds |
+| Fetches | 6 at once, 60 a minute |
+| `tab_open` | 10 a minute |
+| Other tab changes | 60 a minute |
+| Workspace and group changes | 30 a minute |
+| `theme_apply` | 10 a minute |
+| `page_post` | 50 a second |
+| `omnibox_suggestions` | 20 a second |
+| Log lines | 50 a second; the rest are dropped and the drop is reported |
+
+More than 100 refused requests in one minute stop the plugin.
+
+## Events
+
+List the events your plugin wants in the manifest. `wake` says whether the event may
+start the plugin when it is not loaded.
+
+```json title="plugin.json (part)"
+"capabilities": { "optional": ["tabs.read"] },
+"events": [{ "kind": "tab.created", "wake": false }]
+```
+
+Then handle them in a logic widget:
+
+```tsx
+const [tabs, setTabs] = useState(0);
+useEvent("tab.created", () => setTabs((n) => n + 1));
+```
+
+Each kind needs a capability. A plugin receives an event only once it holds it. Kinds
+that need a High capability, such as the downloads events, stay off until the user turns
+them on.
+
+| Capability | Kinds |
+|---|---|
+| [`tabs.read`](/docs/plugins/capabilities/#cap-tabs-read) | `tab.created`, `tab.closed`, `tab.activated`, `tab.moved`, `tab.pinned`, `tab.muted`, `tab.audible`, `tab.slept`, `tab.woke`, `tab.discarded`, `tab.loading`, `tab.loaded`, `navigation.committed`, `navigation.failed`, `navigation.zoom_changed`, `find.started`, `find.ended`, `split.opened`, `split.closed`, `split.resized` |
+| [`workspaces.read`](/docs/plugins/capabilities/#cap-workspaces-read) | `workspace.created`, `workspace.switched`, `workspace.renamed`, `workspace.moved`, `workspace.deleted`, `workspace.styled`, `group.created`, `group.renamed`, `group.recoloured`, `group.collapsed`, `group.dissolved`, `group.closed`, `group.moved` |
+| [`downloads.read`](/docs/plugins/capabilities/#cap-downloads-read) | `download.started`, `download.progressed`, `download.completed`, `download.canceled` |
+| [`browser.events`](/docs/plugins/capabilities/#cap-browser-events) | `window.focused`, `window.blurred`, `window.theme_changed`, `window.compact_changed`, `settings.opened`, `settings.closed`, `settings.changed`, `gesture.sidebar_empty_middle_click`, `gesture.sidebar_empty_double_click`, `browser.started` |
+
+An event carries only the fields of your grade. No event about a private tab or a
+private group reaches a plugin without `tabs.private`, not even its id.
+
+<Aside type="note" title="Events, timers and settings in the SDK">
+In SDK 0.2.0, events reach only `useEvent` in logic widgets, and timers exist only as
+`useInterval`. A change of settings reaches `useConfig`. Logic without widgets learns
+new settings only by calling `getConfig()` again.
+</Aside>
+
+## Modals and menus
+
+A logic widget can open a modal or a menu from a control's use:
+
+```tsx
+<Button key="more" onPress={(use) =>
+  menu("more", [{ key: "reset", title: "Reset counter", onChoose: () => setStored(0) }], use)
+}>
+  More
+</Button>
+```
+
+`menu` comes from `useMenu()`. `openModal(key, render, { use })` works the same way. The
+browser frames every modal with your plugin's name. Escape closes it, and so does a tab
+switch.
+
+## Logging
+
+```ts
+log("info", "rates loaded");
+```
+
+Levels are `debug`, `info`, `warn` and `error`. Lines go to the browser's log of your
+plugin. Control characters are replaced, so a line cannot start a new one.
+
+## WebAssembly logic
+
+A plugin's logic can also be a WebAssembly module. Start from the Rust template:
+
+```sh title="terminal"
+devkit new hello-wasm --id org.example.hellowasm --template wasm-rust
+devkit build hello-wasm
+```
+
+`devkit build` runs `cargo build --release --target wasm32-unknown-unknown` and copies
+the `.wasm` file the manifest names. Install the target first with
+`rustup target add wasm32-unknown-unknown`.
+
+The module exports `memory`, `nl_alloc`, `nl_start` and `nl_handle`. It imports
+`nl_log` and `nl_send` from the module `nl`. Messages are the same JSON as in
+JavaScript. See the template's `src/lib.rs` in
+[uqlock/devkit](https://github.com/uqlock/devkit). The JSX SDK does not run in
+WebAssembly: a WebAssembly plugin builds its widget trees itself and sends them with
+`widget_render`.
