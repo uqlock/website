@@ -53,12 +53,15 @@ const DEVKIT = "https://github.com/uqlock/devkit";
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-4">
-          <h2 id="start-h">From an empty folder to a running plugin</h2>
+          <h2 id="start-h">From an empty folder to a signed plugin</h2>
           <p class="muted">You need Node.js 22.12 or newer, Rust through rustup to install the devkit, and the browser to try the result on a throwaway profile.</p>
+          <p class="muted">Sign the package with a key of your own: the browser shows the publisher's key on the install card. Keep the key file and its passphrase safe; a lost key cannot be rotated.</p>
           <a class="link" href={DEVKIT}>Open the devkit's repository</a>
+          <a class="link" href={doc("docs/plugins/packages.md")}>Read how packages work</a>
         </div>
         <div class="span-6 start-7">
-          <div class="cmds">
+          <div class="cmds" role="group" aria-label="Commands">
+            <p class="cmds__label">Build it and try it</p>
             <pre><code>cargo install --locked --git https://github.com/uqlock/devkit devkit
 devkit new hello --id org.example.hello --template js-widget
 npm --prefix hello install --save-dev @uqlock/widgets
@@ -66,22 +69,7 @@ devkit build hello            # writes hello/dist
 devkit check hello/dist
 nyzuri-browser --user-data-dir="$(mktemp -d)" \
   --load-plugin="$PWD/hello/dist"</code></pre>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="publish" aria-labelledby="publish-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-4">
-          <h2 id="publish-h">Sign the package with a key of your own</h2>
-          <p class="muted">The browser shows the publisher's key on the install card. Keep the key file and its passphrase safe: a lost key cannot be rotated.</p>
-          <a class="link" href={doc("docs/plugins/packages.md")}>Read how packages work</a>
-        </div>
-        <div class="span-6 start-7">
-          <div class="cmds">
+            <p class="cmds__label">Pack it and sign it</p>
             <pre><code>devkit key new publisher.key   # asks for a passphrase
 devkit pack hello/dist
 devkit sign --key publisher.key org.example.hello-0.1.0.nlplugin</code></pre>
