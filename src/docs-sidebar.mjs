@@ -37,4 +37,8 @@ export const sidebar = [
       "docs/plugins/themes",
     ],
   },
+  {
+    label: "Publishing",
+    items: ["docs/plugins/publish", "docs/plugins/publish/marketplace", "docs/plugins/publish/official"],
+  },
 ];
