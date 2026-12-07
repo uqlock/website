@@ -41,8 +41,22 @@ export function policyOf(headers, rule) {
 const sha = (text) => createHash("sha256").update(text).digest("hex").slice(0, 16);
 const escapeAttr = (text) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
-/** One start tag, with quoted attribute values that may hold `>`. */
+/** One start tag, with quoted attribute values that may hold `>` and `<`. */
 const TAG = /<[a-zA-Z][\w:-]*(?:\s+[^\s=>"'/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*\s*\/?>/g;
+
+/**
+ * The start tags of a page, in order. Scanning tag by tag skips attribute values, which
+ * may hold markup as text (Expressive Code keeps each code block's source in one).
+ */
+export function startTags(html) {
+  return [...html.matchAll(TAG)].map((m) => m[0]);
+}
+
+/** Whether a start tag has an attribute whose name matches `name` (quoted values ignored). */
+export function hasAttribute(tag, name) {
+  const names = tag.replace(/"[^"]*"|'[^']*'/g, '""');
+  return new RegExp(`\\s(?:${name.source})\\s*=`, "i").test(names);
+}
 
 /** Splits a style attribute's value into declarations, trimmed, without empty ones. */
 function declarations(style) {
@@ -60,14 +74,30 @@ export function rewritePage(html, file, { scripts, classes, policy, stylesheet }
   const fail = (what) => {
     throw new Error(`${file}: ${what}`);
   };
-  let out = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (whole, attrs, body) => {
-    if (/\ssrc=/i.test(attrs) || /type="application\/ld\+json"/i.test(attrs)) return whole;
+  // Tag by tag, so that markup held as text in an attribute is never taken for a script.
+  let out = "";
+  let last = 0;
+  for (const m of html.matchAll(TAG)) {
+    if (m.index < last) continue; // inside a script moved already
+    const tag = m[0];
+    if (!/^<script\b/i.test(tag)) continue;
+    const close = html.indexOf("</script>", m.index + tag.length);
+    if (close < 0) fail("has a <script> without </script>");
+    const attrs = tag.slice("<script".length, -1);
+    const body = html.slice(m.index + tag.length, close);
+    out += html.slice(last, m.index);
+    last = close + "</script>".length;
+    if (/\ssrc=/i.test(attrs) || /type="application\/ld\+json"/i.test(attrs)) {
+      out += html.slice(m.index, last);
+      continue;
+    }
     if (/type="module"/i.test(attrs)) fail("has an inline module script, which cannot move without changing when it runs");
     const name = `${sha(body)}.js`;
     scripts.set(name, body);
-    return `<script${attrs} src="/${OUT_DIR}/${name}"></script>`;
-  });
-  if (/<style\b/i.test(out)) fail("has a <style> element");
+    out += `<script${attrs} src="/${OUT_DIR}/${name}"></script>`;
+  }
+  out += html.slice(last);
+  if (startTags(out).some((tag) => /^<style\b/i.test(tag))) fail("has a <style> element");
   out = out.replace(TAG, (tag) => {
     const style = tag.match(/\sstyle="([^"]*)"/);
     if (!style) return tag;
@@ -89,7 +119,8 @@ export function rewritePage(html, file, { scripts, classes, policy, stylesheet }
     if (classAttr) return rewritten.replace(classAttr[0], ` class="${classAttr[1]} ${name}"`);
     return rewritten.replace(/^(<[a-zA-Z][\w:-]*)/, `$1 class="${name}"`);
   });
-  if (/<[^>]+\son[a-z]+=/i.test(out)) fail("has an inline event handler");
+  const handler = startTags(out).find((tag) => hasAttribute(tag, /on[a-z]+/));
+  if (handler) fail(`has an inline event handler: ${handler.slice(0, 120)}`);
   const meta = `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(policy)}">`;
   if (!/<meta charset="utf-8"\s*\/?>/i.test(out)) fail("has no <meta charset> to put the policy after");
   out = out.replace(/(<meta charset="utf-8"\s*\/?>)/i, `$1${meta}`);

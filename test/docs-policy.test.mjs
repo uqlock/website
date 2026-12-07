@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { policyOf, rewritePage } from "../src/integrations/docs-policy.mjs";
+import { hasAttribute, policyOf, rewritePage, startTags } from "../src/integrations/docs-policy.mjs";
 
 const POLICY = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'";
 const page = (body) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>t</title></head><body>${body}</body></html>`;
@@ -75,4 +75,20 @@ test("a rule's policy is read from _headers, and a missing one is an error", () 
   assert.equal(policyOf(headers, "/*"), "a");
   assert.equal(policyOf(headers, "/docs/*"), "c");
   assert.throws(() => policyOf(headers, "/pagefind/*"), /no Content-Security-Policy for \/pagefind\/\*/);
+});
+
+test("markup held as text in an attribute is neither a script, a style nor a handler", () => {
+  const code = '<div data-code="<script>x()</script> <b style=\'color:red\' onclick=\'y()\'> <Button onPress={f}>"><p>z</p></div>';
+  const { html, scripts, classes } = rewrite(page(code));
+  assert.equal(scripts.size, 0);
+  assert.equal(classes.size, 0);
+  assert.ok(html.includes(code));
+});
+
+test("tags are read one by one, skipping attribute values", () => {
+  const tags = startTags('<a href="/" data-x="<b onclick=y>">t</a><i onclick="z()">');
+  assert.deepEqual(tags, ['<a href="/" data-x="<b onclick=y>">', '<i onclick="z()">']);
+  assert.equal(hasAttribute(tags[0], /on[a-z]+/), false);
+  assert.equal(hasAttribute(tags[1], /on[a-z]+/), true);
+  assert.equal(hasAttribute('<p data-style="x">', /style/), false);
 });

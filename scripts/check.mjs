@@ -6,7 +6,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { policyOf } from "../src/integrations/docs-policy.mjs";
+import { hasAttribute, policyOf, startTags } from "../src/integrations/docs-policy.mjs";
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
 // Folders whose names start with a dot (a checker's scratch files) are not part of the site.
@@ -54,13 +54,15 @@ for (const [file, html] of pages) {
   const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1]?.replaceAll("&#39;", "'");
   if (!meta) where("has no Content-Security-Policy meta tag");
   else if (meta !== (file.startsWith("docs/") ? docsPolicy : sitePolicy)) where(`its Content-Security-Policy differs from _headers: ${meta}`);
-  for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
+  // Tag by tag, so that markup held as text in an attribute (a code block's source) is not read as tags.
+  const tags = startTags(html);
+  for (const tag of tags.filter((t) => /^<script\b/i.test(t))) {
     if (/type="application\/ld\+json"/.test(tag)) continue;
     if (!/\ssrc="\/[^/]/.test(tag)) where(`runs an inline or remote script: ${tag}`);
   }
-  if (/<style\b/i.test(html)) where("has a <style> element");
-  if (/<[^>]+\sstyle=/i.test(html)) where("has an inline style attribute");
-  if (/<[^>]+\son[a-z]+=/i.test(html)) where("has an inline event handler");
+  if (tags.some((t) => /^<style\b/i.test(t))) where("has a <style> element");
+  if (tags.some((t) => hasAttribute(t, /style/))) where("has an inline style attribute");
+  if (tags.some((t) => hasAttribute(t, /on[a-z]+/))) where("has an inline event handler");
   for (const [, srcset] of html.matchAll(/\ssrcset="([^"]*)"/gi)) {
     for (const candidate of srcset.split(",")) {
       const url = candidate.trim().split(/\s+/)[0];
