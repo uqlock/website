@@ -1,12 +1,15 @@
 ---
-// One of the browser's own screenshots (public/img, WebP), at its real size. A picture
-// 1000px or wider also has a half-width copy (scripts/screenshots.sh) that a phone loads;
-// from 640px the full file is always chosen, so no piece is ever shown enlarged.
-interface Props { name: string; width: number; height: number; alt: string; class?: string; eager?: boolean }
-const { name, width, height, alt, class: cls = "frame__img", eager = false } = Astro.props;
-const half = width >= 1000;
+// One of the browser's own screenshots, cropped by scripts/screenshots.sh into public/img:
+// AVIF with WebP for browsers without it, each at full width (2x pixels) and half width.
+// `sizes` says how wide the picture is drawn, so a phone or a 1x screen loads the half.
+// width and height are the full file's pixels: they reserve the picture's room before it
+// loads, so nothing moves when it arrives.
+interface Props { name: string; width: number; height: number; alt: string; sizes: string; class?: string; eager?: boolean }
+const { name, width, height, alt, sizes, class: cls, eager = false } = Astro.props;
+const set = (ext: string) => `/img/${name}-sm.${ext} ${Math.floor(width / 2)}w, /img/${name}.${ext} ${width}w`;
 ---
-<img class={cls} src={`/img/${name}.webp`} width={width} height={height} alt={alt}
-  srcset={half ? `/img/${name}-sm.webp ${Math.floor(width / 2)}w, /img/${name}.webp ${width}w` : undefined}
-  sizes={half ? `(max-width: 639px) 100vw, ${width}px` : undefined}
-  loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async" data-source="client" data-subject="Nyzuri Browser's own interface" />
+<picture class={cls}>
+  <source type="image/avif" srcset={set("avif")} sizes={sizes} />
+  <img src={`/img/${name}.webp`} srcset={set("webp")} sizes={sizes} width={width} height={height} alt={alt}
+    loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async" />
+</picture>

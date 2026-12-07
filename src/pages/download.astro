@@ -1,8 +1,9 @@
 ---
-// Download. type: software. deal: hero triptych; moment iris-opens in #files (on the inverse ground).
+// Download: the newest release's files, read from GitHub when the site is built, how to
+// check them, and what the browser needs.
 import Base from "../layouts/Base.astro";
-import Arrow from "../components/Arrow.astro";
 import Shot from "../components/Shot.astro";
+import Icon from "../components/Icon.astro";
 import { siteData, REPO, doc } from "../lib/site-data.mjs";
 import { size, counted, day, version, latest, assetKind } from "../lib/format.mjs";
 
@@ -11,113 +12,110 @@ const release = latest(data.releases);
 const files = release ? release.assets.filter((a) => a.name !== "SHA256SUMS") : [];
 const sums = release?.assets.find((a) => a.name === "SHA256SUMS");
 const appimage = files.find((a) => a.name.endsWith(".AppImage"));
+const deb = files.find((a) => a.name.endsWith(".deb"));
+const rpm = files.find((a) => a.name.endsWith(".rpm"));
 const hasPre = data.releases.some((r) => r.prerelease);
 const hasStable = data.releases.some((r) => !r.prerelease);
+// The icon beside each format: a self-contained app, a system package, an archive.
+const iconFor = (name: string) => (name.endsWith(".AppImage") ? "package" : name.endsWith(".tar.zst") ? "archive" : "box");
 ---
 <Base
-  title="Download Nyzuri Browser for x86_64 Linux"
+  title="Download Nyzuri Browser for 64-bit Linux"
   description={release
-    ? `Nyzuri Browser ${version(release.tag)} as an AppImage, .deb, .rpm or tarball for x86_64 Linux, with SHA-256 checksums and the system requirements.`
-    : "Nyzuri Browser's test builds for x86_64 Linux: formats, SHA-256 checksums and the system requirements."}
+    ? `Nyzuri Browser ${version(release.tag)} as an AppImage, .deb, .rpm or tarball for 64-bit (x86_64) Linux, with SHA-256 checksums and the system requirements.`
+    : "Nyzuri Browser's test builds for 64-bit (x86_64) Linux: formats, SHA-256 checksums and the system requirements."}
   current="download"
-  moments={["iris-opens"]}
-  close={{ heading: "Download the test build", line: "Read the testing guide first: backups, known issues and how to report a bug.", href: "#files" }}
 >
-  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="span-3">
-        <h1 id="hero-h">Nyzuri Browser for x86_64 Linux</h1>
-        <p class="hero__lead">{release
-          ? `Version ${version(release.tag)}, published ${day(release.published)}. A test build: it can lose data.`
-          : "No test build is published yet. The first one will be listed here."}</p>
-      </div>
-      <div class="ly-collage span-6 start-4" role="img" aria-label="Nyzuri Browser in the default and the Moss theme, in split view, and with its shield and password cards">
-        <div class="ly-collage__set is-on">
-          <div class="ly-piece dl-a"><Shot name="sidebar-light" width={900} height={723} alt="" eager /></div>
-          <div class="ly-piece dl-b"><Shot name="sidebar-moss" width={900} height={723} alt="" /></div>
-          <div class="ly-piece dl-tag"><span>Theme</span><b>Moss, dark</b><small>Four themes built in</small></div>
-        </div>
-        <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece dl-c"><Shot name="split-view" width={1200} height={767} alt="" /></div>
-          <div class="ly-piece dl-term"><code><i>$</i> sha256sum -c --ignore-missing SHA256SUMS</code><code>nyzuri-browser-{release ? version(release.tag) : "0.1.0"}-x86_64.AppImage: OK</code></div>
-        </div>
-        <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece dl-d"><Shot name="shield-card" width={760} height={1120} alt="" /></div>
-          <div class="ly-piece dl-e"><Shot name="save-card" width={600} height={440} alt="" /></div>
-          <div class="ly-piece dl-tag dl-tag--low"><span>AppImage</span><b>Updates itself</b><small>You choose how at install</small></div>
-        </div>
-      </div>
-      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#files">Download for Linux</a></div>
-    </div></div>
-  </section>
-
-  <section class="section ground-inverse" id="files" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="files-h">
+  <section class="page-head">
     <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-4">
-          <h2 id="files-h">Pick the package for your system</h2>
-          <p class="muted">Every format installs the same files into /opt/nyzuri-browser, with a menu entry and the nyzuri-browser command. Arch Linux and others: take the AppImage.</p>
-          {release && <a class="link" href={release.url}>See the release notes</a>}
-        </div>
-        <div class="span-6 start-7">
-          {release ? (
-            <ul class="files">
-              {files.map((a) => {
-                const kind = assetKind(a.name);
-                return (
-                  <li class="files__row">
-                    <div class="files__what"><b>{kind?.label ?? a.name}</b><span>{kind?.note ?? ""}</span></div>
-                    <code class="files__name">{a.name}</code>
-                    <span class="files__meta">{size(a.size)} · {counted(a.downloads, "download")}</span>
-                    <a class="btn btn--secondary files__get" href={a.url}>Download {kind?.label ?? "file"}</a>
-                  </li>
-                );
-              })}
-              {sums && (
-                <li class="files__row">
-                  <div class="files__what"><b>Checksums</b><span>SHA-256 of every file above</span></div>
-                  <code class="files__name">SHA256SUMS</code>
-                  <span class="files__meta">{size(sums.size)}</span>
-                  <a class="btn btn--secondary files__get" href={sums.url}>Download checksums</a>
-                </li>
-              )}
-            </ul>
-          ) : (
-            <p class="files__none">No release is published yet. Watch <a href={`${REPO}/releases`}>the releases page</a> for the first test build.</p>
-          )}
-          <p class="files__channel">{hasStable ? "Stable releases and pre-releases" : hasPre ? "Pre-releases only, for testers" : "No channel yet"}: published on <a href={`${REPO}/releases`}>GitHub releases</a>, each with its SHA256SUMS file.</p>
-        </div>
+      <p class="kicker"><Icon name="download" />Download</p>
+      <h1>Nyzuri Browser for 64-bit Linux</h1>
+      <p class="lead">{release
+        ? `Version ${version(release.tag)}, published ${day(release.published)}. A test build: it can lose data, so keep another browser for anything important.`
+        : "No test build is published yet. The first one will be listed here."}</p>
+      <div class="btn-row">
+        {release && <a class="btn" href="#files"><Icon name="download" />Pick a package</a>}
+        <a class="btn btn--ghost" href={doc("docs/testing-guide.md")}><Icon name="book" />Testing guide</a>
       </div>
     </div>
   </section>
 
-  <section class="section" id="verify" aria-labelledby="verify-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-6">
-          <h2 id="verify-h">Check the file, then install it</h2>
-          <ul class="facts">
-            <li>Linux 5.3 or later with unprivileged user namespaces, for Chromium's sandbox</li>
-            <li>cgroup v2 and zram swap, to compress background tabs</li>
-            <li>A systemd user session, and xdg-desktop-portal for file choosers</li>
+  <section class="block" id="files" aria-labelledby="files-h">
+    <div class="wrap split">
+      <div>
+        <h2 id="files-h">Pick the package for your system</h2>
+        <p class="muted">Every format installs the same files into /opt/nyzuri-browser, with a menu entry and the nyzuri-browser command. Arch Linux and others: take the AppImage.</p>
+        {release && <p><a href={release.url}>Release notes</a></p>}
+      </div>
+      <div>
+        {release ? (
+          <ul class="files-list">
+            {files.map((a) => {
+              const kind = assetKind(a.name);
+              return (
+                <li class="file">
+                  <div class="file__kind"><span class="file__icon"><Icon name={iconFor(a.name)} /></span><div><b>{kind?.label ?? a.name}</b><span class="file__note">{kind?.note ?? ""}</span></div></div>
+                  <div><code class="file__name">{a.name}</code><span class="file__meta">{size(a.size)} · {counted(a.downloads, "download")}</span></div>
+                  <a class="btn btn--ghost btn--small" href={a.url}>Download {kind?.label ?? "file"}</a>
+                </li>
+              );
+            })}
+            {sums && (
+              <li class="file">
+                <div class="file__kind"><span class="file__icon"><Icon name="fingerprint" /></span><div><b>Checksums</b><span class="file__note">SHA-256 of every file above</span></div></div>
+                <div><code class="file__name">SHA256SUMS</code><span class="file__meta">{size(sums.size)}</span></div>
+                <a class="btn btn--ghost btn--small" href={sums.url}>Download checksums</a>
+              </li>
+            )}
+          </ul>
+        ) : (
+          <p class="note-box">No release is published yet. Watch <a href={`${REPO}/releases`}>the releases page</a> for the first test build.</p>
+        )}
+        <p class="fine shot-wide">{hasStable ? "Stable releases and pre-releases" : hasPre ? "Pre-releases only, for testers" : "No channel yet"}: published on <a href={`${REPO}/releases`}>GitHub releases</a>, each with its SHA256SUMS file.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="verify" aria-labelledby="verify-h">
+    <div class="wrap split">
+      <div>
+        <h2 id="verify-h">What your computer needs</h2>
+        <ul class="needs">
+          <li><Icon name="cpu" /><span>A 64-bit PC with an Intel or AMD processor</span></li>
+          <li><Icon name="linux" /><span>Linux, version 5.3 or later</span></li>
+        </ul>
+        <details class="more">
+          <summary>Details for your distribution</summary>
+          <ul class="facts-list">
+            <li>x86_64 Linux 5.3 or later</li>
+            <li>cgroup v2 and zram as the only swap, to compress background tabs; without them tabs are frozen but not compressed</li>
+            <li>A systemd user session, and xdg-desktop-portal with a file chooser for uploads</li>
             <li>FUSE for the AppImage: your distribution's fuse3 package</li>
           </ul>
-          <a class="link" href={doc("docs/testing-guide.md")}>Read the testing guide</a>
-        </div>
-        <div class="span-6 start-7">
-          <div class="cmds" role="group" aria-label="Commands">
-            <p class="cmds__label">Every format</p>
-            <pre><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre>
-            <p class="cmds__label">AppImage</p>
-            <pre><code>chmod +x {appimage?.name ?? "nyzuri-browser-<version>-x86_64.AppImage"}
-./{appimage?.name ?? "nyzuri-browser-<version>-x86_64.AppImage"}</code></pre>
-            <p class="cmds__label">Debian 13, Ubuntu 24.04 or later</p>
-            <pre><code>sudo apt install ./{files.find((a) => a.name.endsWith(".deb"))?.name ?? "nyzuri-browser-<version>-x86_64.deb"}</code></pre>
-            <p class="cmds__label">Fedora</p>
-            <pre><code>sudo dnf install ./{files.find((a) => a.name.endsWith(".rpm"))?.name ?? "nyzuri-browser-<version>-x86_64.rpm"}</code></pre>
-          </div>
-        </div>
+        </details>
       </div>
+      <div class="code">
+        <div><p class="code__label">Check the download first: every file is listed in SHA256SUMS</p><pre><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre></div>
+        <div><p class="code__label">AppImage</p><pre><code>chmod +x {appimage?.name ?? "nyzuri-browser-<version>-x86_64.AppImage"}
+./{appimage?.name ?? "nyzuri-browser-<version>-x86_64.AppImage"}</code></pre></div>
+        <div><p class="code__label">Debian 13, Ubuntu 24.04 or later</p><pre><code>sudo apt install ./{deb?.name ?? "nyzuri-browser-<version>-x86_64.deb"}</code></pre></div>
+        <div><p class="code__label">Fedora</p><pre><code>sudo dnf install ./{rpm?.name ?? "nyzuri-browser-<version>-x86_64.rpm"}</code></pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="look-h">
+    <div class="wrap">
+      <h2 id="look-h" class="visually-hidden">What you get</h2>
+      <figure class="shot-wide">
+        <Shot name="hero" width={2400} height={1500} sizes="(max-width: 1279px) 94vw, 1240px"
+          alt="Nyzuri Browser in its dark theme: the tab sidebar beside a travel article" />
+        <figcaption>Tabs in a sidebar, the page beside them.</figcaption>
+      </figure>
     </div>
   </section>
 </Base>
+
+<script>
+  import "../scripts/pages.ts";
+</script>

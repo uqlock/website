@@ -1,3 +1,6 @@
+// The shader runtime behind the grain-gradient background, kept as it came from the
+// tasteskill 2.5.1 kit's effects (assets/effects/fx.js, "the taste-skill effects runtime",
+// version 1.0.0); the kit ships no licence text of its own. Only grain-gradient.js uses it.
 /*
   fx.js - the taste-skill effects runtime. One ES module, no dependencies.
 
@@ -871,8 +874,8 @@ export function load(id) {
   if (registry.has(id)) return Promise.resolve(registry.get(id));
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) return Promise.reject(new Error(`fx: bad effect id "${id}"`));
   if (!loading.has(id)) {
-    const base = config.base || new URL('./', import.meta.url).href;
-    loading.set(id, import(new URL(`${id}/effect.js`, base).href).then(m => register(m.default)));
+    const base = config.base || new URL(/* @vite-ignore */ './', import.meta.url).href;
+    loading.set(id, import(/* @vite-ignore */ new URL(`${id}/effect.js`, base).href).then(m => register(m.default)));
   }
   return loading.get(id);
 }

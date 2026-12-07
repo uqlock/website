@@ -1,6 +1,8 @@
+// The grain-gradient background from the tasteskill 2.5.1 kit
+// (assets/effects/grain-gradient/effect.js), unchanged but for its import path.
 // grain-gradient: a soft tonal ramp and three blobs of the page colours, mixed in OKLab, under fine
 // film grain and a grainy dissolve between the colours (the sand-print look).
-import { shader, color, fallbackCSS } from '../fx.js';
+import { shader, color, fallbackCSS } from './fx.js';
 
 const params = {
   speed:       { default: 0.5,  min: 0, max: 2, step: 0.01 },  // how fast the shapes drift
