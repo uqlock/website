@@ -1,0 +1,114 @@
+---
+title: Private tabs and containers
+description: Browse without leaving traces in private tabs, keep sites apart in containers, and encrypt a container's data so it opens only with your key.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+
+Private tabs let you visit sites without the visit being kept. Containers keep groups of
+sites apart, for example to stay signed in to two accounts of the same site at once.
+Protected containers go further: what they keep is encrypted and opens only when you
+unlock it.
+
+| | Private tab | Container | Protected container |
+|---|---|---|---|
+| Kept after you close the browser | Nothing | Sign-ins and site data | Depends on its level; see [below](#protected-containers) |
+| Shares sign-ins with your other tabs | No | No | No |
+| Comes back when you start again | No | Yes | After you unlock it |
+
+## Private tabs
+
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>, or click the glasses icon on the
+**New tab** row.
+
+- Each private tab is on its own. Its sign-ins are not shared with your normal tabs, and
+  your normal sign-ins are not shared with it.
+- Links you open from a private tab stay private, in the same session.
+- To share one private session between several tabs, make a **private group**: right-click
+  a private tab and choose **Add to new private group**. Its tabs see each other's
+  sign-ins; other tabs do not.
+- When you close a private tab, or the browser, what it saw is gone. Its pages are not
+  suggested in the address bar and cannot be reopened.
+- Private tabs always ask sites not to sell or share your data, even if you turned that
+  signal off for normal tabs (see [Privacy](/docs/browser/privacy/)).
+- What you type in a private tab is never sent to the search engine for suggestions.
+
+<Aside type="caution" title="What private tabs do not do">
+They do not hide what you do from your internet provider, your employer's network or the
+sites you visit. They keep your visits out of this browser's files. Some data can still
+reach the disk outside the browser's control: the system's swap space, crash reports,
+and files you download.
+</Aside>
+
+## Containers
+
+A container is like a separate browser inside this one. Each has its own sign-ins and
+site data, and its own colour.
+
+- Open a tab in a container with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>, or with
+  the box next to **New tab**.
+- A coloured dot on the tab's icon shows which container it is in.
+- Links you open from a container tab stay in that container.
+- A workspace can open all its new tabs in a container of your choice.
+- Manage containers in **Settings › Privacy & security › Containers**: rename them,
+  change their colour, give each a download folder, or delete them. A deleted
+  container's tabs close, and its data is removed the next time the browser starts.
+
+A container keeps its sign-ins and site data on disk, like your normal browsing, so you
+stay signed in after a restart.
+
+## Protected containers
+
+A protected container opens only when you unlock it with a password, a security key or
+this computer's TPM, like your [saved passwords](/docs/browser/passwords/). It has its
+own lock, separate from your saved passwords.
+
+Create one in **Settings › Privacy & security › Containers** with **New protected
+container**, and choose how much is encrypted:
+
+| Level | What it does |
+|---|---|
+| **Passwords** | Its saved passwords are encrypted. Its sign-ins and site data stay on disk unencrypted, like a plain container's. |
+| **Cookies** | Its saved passwords, sign-ins and open tabs are encrypted. Everything else sites stored is lost when it locks or the browser closes. |
+| **Everything** | Its saved passwords, sign-ins, open tabs and what sites stored on your computer are encrypted. |
+
+You can move a container from **Cookies** to **Everything** later, but not back.
+
+**Locking** a protected container saves its tabs encrypted and closes them. While it is
+locked, its pages are not suggested in the address bar and cannot be reopened. When you
+unlock it, its tabs are offered again. **Lock everything** in the profile menu (the
+round button at the bottom left of the sidebar) locks your saved passwords and every
+protected container at once.
+
+Even at **Everything**, a few things do not survive a lock. Some sites may ask you to
+sign in again, and offline use and notifications come back only when the site sets them
+up again. The list is in [Details](#details).
+
+The files you download from a protected container are ordinary files in your download
+folder. They are not encrypted.
+
+## Details
+
+What a protected container at **Everything** does not keep between locks:
+
+- storage of sites embedded from other sites;
+- keys a site marks as not exportable (some encrypted mail and chat apps);
+- service workers and cross-site cached responses;
+- session storage, back and forward history, and unsaved form input;
+- site data over 64 MiB, or too slow to save at a lock. The window tells you when this
+  happens.
+
+While a container is unlocked, its data is in memory and can reach the disk through
+swap, hibernation or crash reports.
+
+What is checked by the project's tests:
+
+- A private tab's cookies are not sent by normal tabs, and the reverse. A private
+  group's session is not seen by other tabs.
+- After the browser exits, nothing a private tab saw (address, cookie, title, web
+  storage, IndexedDB, cache) is found in the profile. Not covered: swap, core dumps,
+  files outside the profile, a crash mid-session.
+- Containers do not share cookies with each other or with normal tabs.
+- A protected container at **Cookies** or **Everything** gets no folder on disk. Its
+  cookies and the addresses of its open tabs are found in the profile only encrypted
+  after the browser exits; at **Everything** this also holds for its local storage,
+  IndexedDB, Cache Storage and private files.

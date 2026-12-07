@@ -1,0 +1,113 @@
+---
+title: Privacy settings
+description: What the browser does for your privacy by default, which connections it makes on its own and why, and the privacy settings you can change.
+---
+import Next from "../../../../components/docs/Next.astro";
+
+Out of the box, the browser asks sites not to sell your data, refuses cookies from
+sites embedded in other pages, removes tracking tags from links, and keeps the list of
+pages you visited only until you close it. It connects to nothing on its own except to download blocking
+lists and to check for updates. You can change each of these in **Settings › Privacy &
+security › Privacy**.
+
+## Defaults
+
+| Setting | Default | What it means |
+|---|---|---|
+| **Ask sites not to sell or share my data** | On | Sends Global Privacy Control, a legal opt-out in some places. Private tabs always send it. |
+| **Send Do Not Track** | Off | An older signal most sites ignore. It makes the browser easier to tell apart. |
+| **Block third-party cookies** | On | Sites embedded in a page cannot use cookies. A few sign-ins may break. |
+| **Remove tracking parameters from links** | On | Removes `fbclid`, `gclid` and similar tags from links to other sites. |
+| **Also remove campaign parameters (utm_)** | On | Removes `utm_` tags too. |
+| **Networks calls can use** (WebRTC) | Default route only | Video calls work, but a VPN or a second network is not revealed to the site. |
+| **Download components from Google** | Off | See [below](#what-is-off). |
+| **Check spelling** | Off | Turning it on downloads a dictionary for each language from Google. |
+| **Check for updates** | On | One check a day. See [Install](/docs/browser/install/#updates). |
+
+If a link from another site stops working because a tag was removed, turn off **Remove
+tracking parameters** for that site in its [shield card](/docs/browser/blocking/).
+
+## History
+
+Your history, the list of pages you visited, is kept in memory only. It is gone when
+you close the browser. Your bookmarks, saved passwords and (if you choose) your open tabs are kept;
+see [Tabs](/docs/browser/tabs/#reopen-your-tabs-next-time).
+
+## Search suggestions
+
+**Suggestions from the search engine**, in **Settings › Search & address bar**, is off
+by default. When you turn it on, what you type in the address bar is sent to your search
+engine as you type, so it can suggest searches. It is never sent from private tabs, and
+never for something that looks like an address, a file path or a password.
+
+The default search engine is DuckDuckGo. You can choose another one, or add your own,
+in the same settings.
+
+The search engine called **Search** shows DuckDuckGo's results with a card of answers
+from other sources. Each search you send with it also goes to Wikipedia, Wikidata,
+Stack Exchange, GitHub and Hacker News. Choose another engine if you do not want that.
+
+## What the browser connects to on its own
+
+With the default settings, the browser connects only to:
+
+| Where | Why | When |
+|---|---|---|
+| `easylist.to` | Ad and tracker [filter lists](/docs/browser/blocking/#filter-lists) | At first start, then daily |
+| `malware-filter.gitlab.io` | The phishing [threat list](/docs/browser/blocking/#dangerous-sites) | At first start, then daily |
+| `updates.uqlock.com` | [Update check](/docs/browser/install/#updates) | Once a day |
+
+An AppImage installation set to silent updates also downloads new releases from
+GitHub, once a day.
+
+Everything else happens only after you turn it on or use it:
+
+| Where | Why | When |
+|---|---|---|
+| Your search engine | Search suggestions | As you type, once you turn them on |
+| `raw.githubusercontent.com`, `ublockorigin.github.io` | [Scriptlets](/docs/browser/blocking/#scriptlets) and their lists | Once you turn scriptlets on |
+| `cdn.jsdelivr.net`, `malware-filter.gitlab.io` | Other threat lists | Daily, once you turn one on |
+| `sponsor.ajay.app` | [SponsorBlock](/docs/browser/blocking/#sponsorblock) | On YouTube video pages, once you turn it on |
+| Your own WebDAV server | Sync | Once you set up sync |
+| A plugin marketplace you added | The marketplace's list, and packages you install | Only when you add or open a marketplace, or install from it |
+| `github.com` <Next /> | Packages of marketplaces that keep them as GitHub release assets, such as the official one | Only when you install from such a marketplace |
+
+## What is off
+
+Some features of the engine send data to Google, so they are off:
+
+- **Component downloads from Google.** Among them is a short list of revoked website
+  certificates (the CRLSet), which the browser therefore does not have.
+- **Safe Browsing.** It does not work in this build. The phishing threat list is a
+  partial replacement.
+- **Spell checking**, until you turn it on.
+- Translation, network time queries and page preloading.
+
+The browser also does not install the module that copy-protected (DRM) video needs, so
+streaming services such as Netflix do not play.
+
+## Details
+
+- The update check carries no cookie, no browser name and no version number. A
+  SponsorBlock lookup sends only the first five characters of a hash of the video's id,
+  without cookies.
+- The engine still keeps a record of the servers it connected to (`Network Persistent
+  State`) in the profile after you close the browser. Removing it is an open issue.
+
+What is checked by the project's tests:
+
+- With the default settings, the browser makes no request you did not cause, besides
+  the filter-list downloads and the update check.
+- Global Privacy Control reaches every request, the page, embedded frames and workers;
+  private tabs send it even when the setting is off.
+- Third-party cookies are neither stored nor sent by default (checked with one
+  cross-site frame and request).
+- Click and e-mail tracking tags on the list are removed from links to other sites.
+  Not covered: a tracker that redirects to the destination keeps them.
+- The engine's own history database keeps no visited address after you close the
+  browser.
+- The [diagnostics report](/docs/browser/reporting-issues/) holds no profile path, user
+  name or page address.
+
+Not claimed: that the browser checks certificate revocation with a CRLSet; that the
+browser is hard to fingerprint.

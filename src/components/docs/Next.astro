@@ -1,0 +1,10 @@
+---
+// Marks something that is on the browser's main branch but not in its latest release.
+// One component, so the label changes in one place when that release ships.
+interface Props {
+  /** What the reader needs to know beyond "not released yet", shown on hover. */
+  title?: string;
+}
+const { title = "On the main branch; not in the latest release yet" } = Astro.props;
+---
+<span class="nz-next" title={title}>Next release</span>

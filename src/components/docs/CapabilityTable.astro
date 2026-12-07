@@ -1,0 +1,29 @@
+---
+// The capability catalog, generated from the browser's sources (scripts/sync-reference.mjs):
+// each capability's name, what the install card says it allows, its grade and whether
+// it makes the plugin run in a plugin host of its own.
+import data from "../../data/reference/capabilities.json";
+import Next from "./Next.astro";
+
+const GRADES = ["Low", "Medium", "High", "Critical", "Sensitive"];
+const byGrade = GRADES.map((grade) => ({ grade, rows: data.capabilities.filter((c) => c.grade === grade) }));
+const ungraded = data.capabilities.filter((c) => !GRADES.includes(c.grade));
+if (ungraded.length) throw new Error(`capabilities with an unknown grade: ${ungraded.map((c) => c.name).join(", ")}`);
+---
+{byGrade.map(({ grade, rows }) => (
+  <>
+    <h3 id={`grade-${grade.toLowerCase()}`}>{grade}</h3>
+    <table class="nz-ref">
+      <thead><tr><th>Capability</th><th>The install card says</th><th>Own host</th></tr></thead>
+      <tbody>
+        {rows.map((c) => (
+          <tr id={`cap-${c.name.replace(/[^a-z0-9]+/g, "-")}`}>
+            <td><code>{c.name}</code>{!c.inRelease && <Next />}</td>
+            <td>{c.text}</td>
+            <td>{c.runsAlone ? "Yes" : ""}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </>
+))}

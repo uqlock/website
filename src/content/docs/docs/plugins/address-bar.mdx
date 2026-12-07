@@ -1,0 +1,228 @@
+---
+title: Address bar
+description: Answer address-bar input with rows of your own, through a keyword, a prefix character or live suggestions, and choose what each row does.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+You can answer what the user types in the address bar. Give your plugin a keyword and
+the capability it needs:
+
+```json title="plugin.json (part)"
+"logic": { "module": "build/logic.js" },
+"capabilities": { "required": ["omnibox.keyword", "notify"] },
+"storage": { "mode": "session" },
+"contributes": {
+  "omnibox": { "keyword": "hi" },
+  "commands": [{ "id": "greet", "title": "Greet" }]
+}
+```
+
+Then answer each input with rows:
+
+```ts title="src/logic.ts (part)"
+import { log, logic, onOmniboxInput, suggest } from "@uqlock/widgets";
+
+onOmniboxInput(({ input, text }) => {
+  const name = text.trim();
+  const rows = name === "" ? [] : [{ title: `Greet ${name}`, detail: "Shows a notice", key: "greet" }];
+  suggest(input, rows).catch((e: unknown) => log("error", `cannot answer: ${String(e)}`));
+});
+
+export const { start, handle } = logic([]);
+```
+
+This is part of the Greeter plugin on [Plugin logic](/docs/plugins/logic/), which also
+handles the `greet` command. Typing `hi Ada` sends `Ada` to the plugin. The plugin
+answers with one row, and choosing the row runs `greet`.
+
+## Keyword mode
+
+A keyword is 1 to 32 lowercase ASCII letters and digits, with `-` between them. It
+needs the capability
+[`omnibox.keyword`](/docs/plugins/capabilities/#cap-omnibox-keyword).
+
+- Only input that starts with your keyword and a space enters keyword mode.
+- Only the text after the space is sent, and only to your plugin.
+- The address field shows your plugin's name while it is in your mode.
+- Your rows replace the list.
+- The typed text is never opened or searched. Enter chooses your first row, or does
+  nothing until you answer.
+- If the user has a search engine with the same keyword, the engine wins. If two
+  plugins name the same keyword, the plugin with the lowest id gets it.
+- Nothing typed in a private tab reaches your plugin. Nothing reaches it before the
+  user grants `omnibox.keyword` or after the user revokes it.
+
+Each input has a number. Pass it back to `suggest`. An answer to older input is
+dropped, so a slow answer never replaces a newer one.
+
+<Aside type="note">
+A plugin with `omnibox.keyword` cannot keep a `local` store. What the user types is
+browsing data, so the store is `session`, which lives in memory.
+</Aside>
+
+## Rows
+
+`suggest(input, rows)` sends at most 6 rows. Each row has:
+
+| Field | Rules |
+|---|---|
+| `title` | Plain text, at most 80 characters. |
+| `detail` | Optional. Plain text, at most 120 characters. |
+| `key` | The id of one of your commands. Choosing the row runs it with an empty context. |
+| `url` | An `https` address. Choosing the row opens it in the active tab. |
+| `icon` | Optional. A name from the browser's icon set, or the path of a PNG in your package <Next />. |
+| `score` <Next /> | Optional. 0 to 100, 50 when absent. Orders your rows. |
+
+A row has exactly one of `key` and `url`. A row the browser cannot accept refuses the
+whole answer.
+
+<Aside type="caution" title="Rows on the 0.1.0-alpha.1 release">
+The released browser refuses rows with a `score` or with fields it does not know. If
+your plugin must run on the release, leave `score` out. Use only icon names from the
+icon set.
+</Aside>
+
+### Row icons
+
+<Next /> A row's `icon` can name a PNG in your package, such as `icons/book.png`. The browser
+takes these PNGs when the plugin loads. Each is at most 32 KiB and at most 64 pixels a
+side, with at most 32 per package. No image comes from a message.
+
+A row that names anything else shows your plugin's icon from the manifest, at most 256
+pixels a side. When that cannot be shown, the row shows a generic plugin symbol.
+
+## Prefix mode
+
+<Next /> A prefix is one character the user types before the text, with no space: `!`, `=`,
+`>`, `#`, `;` or `~`.
+
+```json title="plugin.json (part)"
+"contributes": { "omnibox": { "keyword": "calc", "prefix": "=" } }
+```
+
+Typing `=15% of 240` sends `15% of 240` to the plugin. Prefix mode works like keyword
+mode: the plugin's name shows in the field, its rows replace the list, and Enter chooses
+its first row. It needs the same capability, `omnibox.keyword`.
+
+- A plugin may name a keyword, a prefix or both.
+- A search engine keyword of the user's that starts with the same character and is
+  followed by a space still goes to the engine.
+- When two plugins name the same prefix, the lowest id keeps it. The other plugin is
+  told with a notice.
+- Never in private tabs.
+
+`onOmniboxInput` tells you the mode: `"keyword"`, `"prefix"` or `"live"`. The SDK reports
+`"keyword"` on browsers that send no mode.
+
+<figure class="shot"><img src="/docs/img/plugin-omnibox-calculator.webp" alt="The address field shows a Calculator chip followed by =15% of 240. Below it, one row reads = 36 with 15% of 240 as its detail and Calculator as its source." width="1120" height="640" loading="lazy" /><figcaption>The Calculator plugin in prefix mode. <Next /></figcaption></figure>
+
+## Live suggestions
+
+<Next /> With the capability
+[`omnibox.suggest`](/docs/plugins/capabilities/#cap-omnibox-suggest), your plugin gets
+what the user types as they type it, outside any keyword or prefix mode. That includes
+every search and typed address. It is a Critical capability:
+
+- The user grants it only through hold-to-confirm, on the install card or in your
+  plugin's settings.
+- The plugin then runs in a host of its own.
+- The manifest must still name a keyword or a prefix.
+- The plugin cannot keep a `local` store.
+
+The browser never sends live input:
+
+- from a private tab;
+- that is the address the field showed on focus, or starts with it;
+- that holds a user name and password;
+- in another plugin's keyword or prefix mode, or after a search engine keyword and a
+  space.
+
+Live rows are placed below the browser's first row. At most two rows of one plugin and
+three in all are shown, ordered by `score`. Enter with no row selected opens or searches
+the typed text, never a plugin's row. The user chooses your row with the arrow keys or
+the pointer.
+
+Answer fast. An answer within 150 ms takes its place in the list. A later one is added
+at the end, so nothing moves under the pointer. An answer later than 2 seconds is
+dropped, and so is a second answer to the same input.
+
+## Worked example: Bangs
+
+<Next /> [Bangs](https://github.com/uqlock/plugin-bangs) sends a search to a site:
+`!w berlin` searches an encyclopedia for Berlin. It uses a keyword and a prefix:
+
+```json title="plugin-bangs/plugin.json (part)"
+"logic": { "module": "build/logic.js", "memory_mib": 8 },
+"capabilities": { "required": ["omnibox.keyword"] },
+"storage": { "mode": "session" },
+"contributes": {
+  "omnibox": { "keyword": "bang", "prefix": "!" },
+  "settings": { "schema": "settings.schema.json", "version": 1 }
+}
+```
+
+Both modes reach the same handler. Its rows open `https` addresses, so the plugin needs
+no network capability: nothing leaves the browser until the user chooses a row.
+
+```ts title="plugin-bangs/src/logic.ts (part)"
+onOmniboxInput(({ input, text }) => {
+  answer(input, text).catch((e: unknown) => log("error", `cannot answer: ${e instanceof Error ? e.message : String(e)}`));
+});
+
+async function answer(input: number, text: string): Promise<void> {
+  await load();
+  // Prefix mode delivers the text after the `!`, keyword mode the text after `bang`:
+  // `!w berlin` and `bang w berlin` both arrive as `w berlin`.
+  const typed = text.trimStart().startsWith("!") ? text : `!${text.trimStart()}`;
+  const rows = bangRows(typed, options).map((r) => ({ title: r.title, detail: r.detail, url: r.url, score: r.score }));
+  await suggest(input, rows);
+}
+```
+
+## Worked example: Calculator
+
+<Next /> [Calculator](https://github.com/uqlock/plugin-calculator) answers `=15% of 240`,
+`5 km in miles` or `20 usd in eur`. Its rows run commands that copy an answer. It asks
+for live input as an option.
+
+```json title="plugin-calculator/plugin.json (part)"
+"capabilities": {
+  "required": ["omnibox.keyword", "clipboard.write"],
+  "optional": ["net:api.frankfurter.dev", "omnibox.suggest"]
+},
+"storage": { "mode": "session" },
+"contributes": {
+  "omnibox": { "keyword": "calc", "prefix": "=" },
+  "commands": [
+    { "id": "copy-0", "title": "Copy the answer" },
+    { "id": "copy-1", "title": "Copy the second answer" }
+  ]
+}
+```
+
+The manifest declares six copy commands, `copy-0` to `copy-5`, one per row. In live
+mode it does not answer a bare number, so typing `42` shows nothing extra:
+
+```ts title="plugin-calculator/src/logic.ts (part)"
+onOmniboxInput(({ input, text, mode }) => {
+  latest = input;
+  if (mode === "live" && isBareNumber(text)) {
+    shown = [];
+    suggest(input, []).catch((e: unknown) => log("error", `cannot answer: ${e instanceof Error ? e.message : String(e)}`));
+    return;
+  }
+  show(input, text).catch((e: unknown) => log("error", `cannot answer: ${e instanceof Error ? e.message : String(e)}`));
+});
+
+for (let i = 0; i < MAX_ROWS; i++) {
+  onCommand(`copy-${i}`, (_context, gesture) => {
+    const row = shown[i];
+    if (row) void request({ req: "clipboard_write", text: row.copy, gesture });
+  });
+}
+```
+
+Choosing a row runs its command with a fresh gesture token. `clipboard_write` needs that
+token, used once and within 2 seconds. The exchange rates come from one `net_fetch` to
+the granted host, made only when an input needs them.

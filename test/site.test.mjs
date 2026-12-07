@@ -3,8 +3,7 @@
 // release is said plainly rather than filled in.
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { after, test } from "node:test";
 import { spawnSync } from "node:child_process";
@@ -12,7 +11,10 @@ import { fileURLToPath } from "node:url";
 import { fingerprint } from "../src/lib/format.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const scratch = await mkdtemp(path.join(tmpdir(), "site-test-"));
+// Inside the project (node_modules is ignored by Git): Astro moves built assets into the
+// output folder with rename(), which fails across file systems (/tmp is often another).
+await mkdir(path.join(root, "node_modules", ".cache"), { recursive: true });
+const scratch = await mkdtemp(path.join(root, "node_modules", ".cache", "site-test-"));
 after(() => rm(scratch, { recursive: true, force: true }));
 
 const RELEASE = {

@@ -1,0 +1,97 @@
+---
+title: Publish a plugin
+description: Sign your plugin's package, put it where users can download it, and choose between a package file, your own marketplace and the official one.
+---
+import { Steps } from "@astrojs/starlight/components";
+import NavCard from "../../../../../components/docs/NavCard.astro";
+import Aside from "../../../../../components/docs/Aside.astro";
+import Next from "../../../../../components/docs/Next.astro";
+
+```sh title="terminal"
+devkit build hello
+devkit check hello/dist
+devkit pack hello/dist             # writes org.example.hello-0.1.0.nlplugin, not signed yet
+devkit sign --key publisher.key org.example.hello-0.1.0.nlplugin
+```
+
+That signed file is what you publish. People install it from the file itself or from a
+marketplace that lists it. Either way the browser checks its signature and shows the
+install card, with everything the plugin asks for, before anything is installed.
+
+## Sign the package
+
+Sign with your publisher key. The [getting started guide](/docs/plugins/getting-started/)
+shows how to make one and how to build, check and pack.
+
+```txt title="output of devkit sign"
+signed org.example.hello-0.1.0.nlplugin
+public key:  50d8741ca2e70c55ce7a9fb7569448c735cae34fa2b15fc6be7c098317b89461
+fingerprint: XFJO-22P3-TYGB-4WED-6L7K
+full:        XFJO-22P3-TYGB-4WED-6L7K-3DX2-LLTU-3VV4-ITGM-42TH-5DUZ-N3GB-675Q
+```
+
+The key is your identity as a publisher. The first install of a plugin pins the key that
+signed it, and the browser installs a later version only if the same key signed it, or a
+key yours handed the plugin over to with a rotation statement. Keep the key file and its
+passphrase safe: a lost key cannot be rotated, and its plugins can only be published
+again as new plugins. See [Keys and rotation](/docs/plugins/keys/).
+
+<Aside type="caution" title="Only the package leaves your machine">
+Never publish the key file. `devkit` never takes a passphrase on the command line: it
+reads it from a file you name with `--passphrase-file`, or asks for it at the terminal.
+</Aside>
+
+## Choose how users get it
+
+<div class="nz-cards">
+  <NavCard icon="archive" title="A package file" href="#hand-out-the-package-file" description="Attach the .nlplugin file to a release or any HTTPS download. People install it from Settings." />
+  <NavCard icon="globe" title="Your own marketplace" href="/docs/plugins/publish/marketplace/" description="A signed list of plugins in a Git repository or on any static host, kept with marketmaker." />
+  <NavCard icon="box" title="The official marketplace" href="/docs/plugins/publish/official/" description="Built into the browser from the next release. Submissions from other publishers open later." />
+</div>
+
+## Hand out the package file
+
+Put the signed `.nlplugin` file anywhere users can download it over HTTPS, for example
+as an asset of a GitHub release of your plugin's repository. Publish the key's
+fingerprint next to it (`devkit key show publisher.key` prints it), so users can compare
+it with the one the install card shows.
+
+Users install it in **Settings**, **Plugins**, **Install a plugin**, **Choose a file…**.
+The browser verifies the package and opens the install card; nothing is installed until
+they confirm it there.
+
+### Updates
+
+The browser does not check for updates of a plugin installed from a file. To update,
+users choose the newer package file the same way. The browser accepts it only when:
+
+- its id is the installed plugin's id;
+- its version is strictly higher;
+- it is signed by the pinned key, or by a key that key handed the plugin over to.
+
+If the new version asks for more than the installed one (capabilities, hosts, sites,
+pieces of the interface it replaces, a higher memory limit), the install card asks again
+before the update. Grants of capabilities the new version no longer lists are dropped.
+The manifest's `update.release_url` field is accepted, but the browser does not use it
+yet.
+
+<Aside type="note" title="Check the release you target">
+A package must load in the browser release your users run. Features marked
+<Next /> in these docs need the next release: a 0.1.0-alpha.1 browser refuses a manifest
+that names an address-bar prefix or asks for `omnibox.suggest`, and says which field it
+refused.
+</Aside>
+
+## What users see when they install
+
+<Steps>
+
+1. The browser reads the package and refuses it if its signature, layout or manifest is
+   not valid, or if it fails the update rules above.
+2. The install card shows the plugin's name, its publisher, the key's fingerprint and
+   what it asks for, in plain words, by [grade](/docs/plugins/capabilities/). Sensitive
+   capabilities are granted only through a separate hold-to-confirm sheet.
+3. The user installs it, or not. Optional capabilities are asked for later, when the
+   plugin requests them.
+
+</Steps>

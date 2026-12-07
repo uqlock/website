@@ -1,0 +1,58 @@
+---
+title: The official marketplace
+description: What the official plugin marketplace is, which browser release can use it, and where submissions from other publishers stand.
+sidebar:
+  badge:
+    text: Next release
+    variant: note
+---
+import Aside from "../../../../../components/docs/Aside.astro";
+import Next from "../../../../../components/docs/Next.astro";
+
+The official marketplace is [uqlock/registry](https://github.com/uqlock/registry), a
+marketplace like [your own](/docs/plugins/publish/marketplace/) whose key is built into
+the browser. It can list plugins from any publisher. Third-party submissions are not
+open yet: until they are, publish your plugin [as a package
+file](/docs/plugins/publish/#hand-out-the-package-file) or in a marketplace of your own.
+
+## Which release can use it
+
+| Browser | The official marketplace |
+| --- | --- |
+| 0.1.0-alpha.1 | Listed in Settings, Plugins as "not available in this version yet", and never fetched: this release has no key for it. It cannot be added by hand either, since the registry keeps its packages in GitHub releases, which this release cannot read. |
+| Next release <Next /> | Read from `https://raw.githubusercontent.com/uqlock/registry/HEAD/` with its key built in (short fingerprint `ZTBU-TPCC-L37L-BJUP-SSIR`). It is listed first, needs no fingerprint and cannot be added again with another key. Its plugins' install cards say they come from the official marketplace. |
+
+The browser treats it as any other marketplace in every other way: it fetches it only
+when the user opens it or installs from it, accepts only an index signed by its key that
+has not expired, and verifies every package against the index and its publisher's
+signature before the install card.
+
+The plugins it lists today, with their downloads, are on the
+[marketplace page](/marketplace/).
+
+## Submitting a plugin
+
+<Aside type="caution" title="Not open yet">
+The registry's maintainers list plugins themselves, with
+[marketmaker](/docs/plugins/publish/marketplace/). There is no submission process for
+other publishers yet. What follows is the plan, and it may change before submissions
+open.
+</Aside>
+
+Planned:
+
+- You keep your plugin's source and releases in your own repository, and sign its
+  package with your own [publisher key](/docs/plugins/keys/). The registry never signs
+  plugins for you; it signs only its index.
+- You submit a version through a pull request to
+  [uqlock/registry](https://github.com/uqlock/registry), one plugin per pull request.
+  The first time, the pull request also says who you are as a publisher: your name, your
+  key, and the GitHub accounts allowed to submit for it.
+- Automated checks run on the pull request with the same code the browser uses to verify
+  packages: the signature and publisher key, the manifest, a version higher than the
+  listed one, and what the new version asks for compared with the last.
+- A maintainer reviews the pull request and lists the plugin. Plugins that ask for more
+  than before, or for sensitive capabilities, get a closer review.
+
+Until then, the way in is the same as for any marketplace: a signed package that
+`marketmaker add` accepts.

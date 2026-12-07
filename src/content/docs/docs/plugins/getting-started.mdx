@@ -1,0 +1,194 @@
+---
+title: Get started
+description: Make your first plugin with devkit. Create it from a template, build and check it, try it in the browser, then pack, sign and install it.
+---
+import { Steps } from "@astrojs/starlight/components";
+import Aside from "../../../../components/docs/Aside.astro";
+
+These commands make a plugin with one widget, then build, check, pack and sign it:
+
+```sh title="Terminal"
+devkit new hello --id org.example.hello --template js-widget --name Hello
+npm --prefix hello install --save-dev @uqlock/widgets
+devkit build hello
+devkit check hello/dist
+devkit key new publisher.key
+devkit pack hello/dist
+devkit sign --key publisher.key org.example.hello-0.1.0.nlplugin
+```
+
+The result is `org.example.hello-0.1.0.nlplugin`, a signed package you can install. The
+rest of this page explains each step.
+
+## What you need
+
+- Linux. The browser loads plugins on Linux only.
+- Rust, installed with `rustup`.
+- Node.js 22.12 or newer, for plugins written in JavaScript or TypeScript.
+- For plugins written in Rust: `rustup target add wasm32-unknown-unknown`.
+- [Nyzuri Browser](/docs/browser/install/), to try your plugin.
+
+## Install devkit
+
+`devkit` is the command-line tool for plugin authors. It is not on crates.io yet.
+Install it from a checkout:
+
+```sh title="Terminal"
+git clone https://github.com/uqlock/devkit
+cd devkit
+cargo install --locked --path crates/devkit
+```
+
+Run `devkit` with no arguments to see every command.
+
+The JavaScript SDK, [`@uqlock/widgets`](https://www.npmjs.com/package/@uqlock/widgets),
+is on npm. Each project installs its own copy.
+
+## Make and build a plugin
+
+<Steps>
+
+1. Create a project from a template:
+
+   ```sh title="Terminal"
+   devkit new hello --id org.example.hello --template js-widget --name Hello
+   ```
+
+   `--id` is your plugin's id. Pick a reverse-DNS name you control. You cannot change
+   it later. The `wasm-rust` template makes a plugin with logic in Rust instead.
+
+2. Install the SDK into the project:
+
+   ```sh title="Terminal"
+   npm --prefix hello install --save-dev @uqlock/widgets
+   ```
+
+   The template's `.npmrc` stops packages from running install scripts and saves exact
+   versions.
+
+3. Look at the widget. It is in `hello/src/widgets/hello.tsx`:
+
+   ```tsx title="hello/src/widgets/hello.tsx"
+   import { Stack, Text, widget } from "@uqlock/widgets";
+
+   export const hello = widget(
+     { id: "hello", title: "Hello", placements: { "sidebar.top": { sizes: ["s"] } } },
+     () => (
+       <Stack>
+         <Text tone="accent">Hello</Text>
+       </Stack>
+     ),
+   );
+   ```
+
+4. Build the package directory:
+
+   ```sh title="Terminal"
+   devkit build hello
+   ```
+
+   ```txt title="Output"
+   built /home/you/hello/dist
+   org.example.hello 0.1.0: 3 files, 1032 bytes packed
+   Widget layouts and theme files are checked by the browser at install.
+   ```
+
+   `dist/` now holds `plugin.json`, `icon.png` and `widgets/hello.json`. Each build
+   replaces it.
+
+5. Check it:
+
+   ```sh title="Terminal"
+   devkit check hello/dist
+   ```
+
+   `check` reads the package with the browser's rules: its files, the manifest and its
+   limits, and a WebAssembly module's imports. The browser checks the rest when it
+   loads the plugin: capability names, event kinds, menus, hotkeys, widget layouts and
+   the settings schema.
+
+</Steps>
+
+`devkit build` warns when JavaScript logic uses a global the plugin host does not
+have, such as `setTimeout`, `console`, `fetch`, `URL` or `TextEncoder`. That code would
+throw in the browser. Use the SDK's `log`, `net.fetch` and timers instead.
+
+## Try it in the browser
+
+Load the package directory as an unpacked plugin:
+
+```sh title="Terminal"
+nyzuri-browser --user-data-dir="$(mktemp -d)" --load-plugin=hello/dist
+```
+
+The browser starts with an empty profile and your plugin. Rebuild, then restart the
+browser to see a change.
+
+- `--load-plugin` works only with a throwaway profile, given with `--user-data-dir`.
+  The browser refuses it on your real profile.
+- You can repeat it for up to 8 plugins.
+- An unpacked plugin starts with no grants. Turn capabilities on in its settings
+  category, under **Permissions**. Sensitive ones cannot be turned on there.
+- Nothing about it is kept after the browser exits.
+
+To show the widget, place it in the sidebar. See [Widgets](/docs/plugins/widgets/).
+
+## Pack and sign
+
+<Steps>
+
+1. Make a publisher key, once:
+
+   ```sh title="Terminal"
+   devkit key new publisher.key
+   ```
+
+   It asks for a passphrase twice. It prints the key's fingerprint. Read
+   [Publisher keys](/docs/plugins/keys/) before you publish anything: a lost key cannot
+   be replaced.
+
+2. Pack the package directory:
+
+   ```sh title="Terminal"
+   devkit pack hello/dist
+   ```
+
+   ```txt title="Output"
+   wrote org.example.hello-0.1.0.nlplugin: 3 files, 1032 bytes, not signed yet
+   Sign it with: devkit sign --key <key-file> org.example.hello-0.1.0.nlplugin
+   ```
+
+3. Sign it:
+
+   ```sh title="Terminal"
+   devkit sign --key publisher.key org.example.hello-0.1.0.nlplugin
+   ```
+
+</Steps>
+
+## Install the package
+
+<Steps>
+
+1. Open **Settings**, then **Plugins**.
+2. Next to **Install a plugin**, choose **Choose a file…** and pick
+   `org.example.hello-0.1.0.nlplugin`.
+3. Read the install card. **Install** turns on after a moment; select it.
+
+</Steps>
+
+The browser may ask you to unlock your passwords and keys first. It keeps the plugin
+until you uninstall it.
+
+<Aside>
+The browser does not check for plugin updates yet. To update, raise `version` in
+`plugin.json`, build, pack and sign again, and install the new file.
+</Aside>
+
+## What to read next
+
+- [The manifest](/docs/plugins/manifest/): every field of `plugin.json`.
+- [Widgets](/docs/plugins/widgets/) and [Logic](/docs/plugins/logic/): what your
+  plugin shows and does.
+- [Testing](/docs/plugins/testing/): test your logic with Node.
+- [Publishing](/docs/plugins/publish/): share your plugin.

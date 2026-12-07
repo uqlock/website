@@ -1,0 +1,17 @@
+---
+// One icon of icons.mjs, inline (the docs' policy allows no remote images), in the
+// surrounding text colour. Decorative: hidden from assistive technology.
+import { ICONS } from "./icons.mjs";
+
+interface Props {
+  name: keyof typeof ICONS;
+  size?: number;
+  class?: string;
+}
+const { name, size = 20, class: className } = Astro.props;
+const paths = ICONS[name];
+if (!paths) throw new Error(`no icon named ${String(name)}`);
+---
+<svg class:list={["nz-icon", className]} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+  {paths.map((p) => <path d={p.d} fill-rule={p.fillRule} />)}
+</svg>

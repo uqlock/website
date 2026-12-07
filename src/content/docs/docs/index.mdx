@@ -1,0 +1,40 @@
+---
+title: Nyzuri Browser docs
+description: Install and use Nyzuri Browser, and build, test and publish plugins, widgets and themes for it.
+tableOfContents: false
+---
+import NavCard from "../../../components/docs/NavCard.astro";
+import Next from "../../../components/docs/Next.astro";
+
+<p class="nz-lead">Learn to use Nyzuri Browser on Linux, and to make plugins, widgets
+and themes for it.</p>
+
+These pages describe **0.1.0-alpha.1**, the latest release. Anything marked <Next />
+comes with the next release.
+
+## Use the browser
+
+<div class="nz-cards">
+  <NavCard icon="download" title="Install" href="/docs/browser/install/" description="Download the browser and start it for the first time." />
+  <NavCard icon="tabs" title="Tabs and workspaces" href="/docs/browser/tabs/" description="Keep tabs in a sidebar, in groups and in workspaces." />
+  <NavCard icon="key" title="Passwords" href="/docs/browser/passwords/" description="Save your passwords and lock them away." />
+  <NavCard icon="shield" title="Privacy" href="/docs/browser/privacy/" description="What the browser blocks and keeps to itself." />
+  <NavCard icon="sun" title="Themes" href="/docs/browser/themes/" description="Change colours, light and dark, and the layout." />
+  <NavCard icon="warning" title="Something is wrong" href="/docs/browser/troubleshooting/" description="Fixes for common problems, and how to report one." />
+</div>
+
+## Make plugins
+
+<div class="nz-cards">
+  <NavCard icon="code" title="Get started" href="/docs/plugins/getting-started/" description="Make, build, check, pack and sign a plugin with devkit." />
+  <NavCard icon="file" title="Manifest" href="/docs/plugins/manifest/" description="Every field of plugin.json and its limits." />
+  <NavCard icon="puzzle" title="Capabilities" href="/docs/plugins/capabilities/" description="What a plugin may ask for, and how each grade is asked." />
+  <NavCard icon="widget" title="Widgets" href="/docs/plugins/widgets/" description="Widgets and their logic in JSX with @uqlock/widgets." />
+</div>
+
+## Publish
+
+<div class="nz-cards">
+  <NavCard icon="archive" title="Publish a plugin" href="/docs/plugins/publish/" description="Sign the package and choose how people get it." />
+  <NavCard icon="globe" title="Your own marketplace" href="/docs/plugins/publish/marketplace/" description="A signed list of plugins on any static host, kept with marketmaker." />
+</div>

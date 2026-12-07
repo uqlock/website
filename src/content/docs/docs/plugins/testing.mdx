@@ -1,0 +1,167 @@
+---
+title: Testing
+description: Test your plugin's logic with Node and the SDK's test harness. Start it, press its controls, answer its requests and check what it sends.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+
+This test presses a widget's button and checks the text it shows next. It runs with
+`node --test`:
+
+```js title="test/tally.test.mjs"
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { loadPlugin } from "@uqlock/widgets/testing";
+
+const COPY = { widget: "tally", instance_key: "K1", placement: "sidebar.top", size: "s" };
+
+test("a press on Add counts it", async () => {
+  const plugin = await loadPlugin("src/logic.tsx");
+  plugin.start({ widgets: [COPY] });
+  const [render] = plugin.take();
+  assert.equal(render.request.req, "widget_render");
+
+  plugin.deliver({ d: "reply", call: render.call, result: { ok: { res: "done" } } });
+  plugin.deliver({
+    d: "component_action",
+    widget: "tally",
+    instance_key: "K1",
+    key: "add",
+    value: "press",
+    gesture: "AAAAAAAAAAAAAAAAAAAAAA",
+  });
+  const [patch] = plugin.take();
+  assert.equal(patch.request.req, "widget_patch");
+  assert.ok(JSON.stringify(patch.request.patch).includes("Pressed 1 times"));
+});
+```
+
+It tests this plugin:
+
+```tsx title="src/widgets/tally.tsx"
+import { Button, Stack, Text, useState, widget } from "@uqlock/widgets";
+
+export const tally = widget(
+  { id: "tally", title: "Tally", placements: { "sidebar.top": { sizes: ["s"] } } },
+  () => {
+    const [count, setCount] = useState(0);
+    return (
+      <Stack>
+        <Text>Pressed {count} times</Text>
+        <Button key="add" onPress={() => setCount(count + 1)}>
+          Add
+        </Button>
+      </Stack>
+    );
+  },
+);
+```
+
+```tsx title="src/logic.tsx"
+import { logic } from "@uqlock/widgets";
+import { tally } from "./widgets/tally.tsx";
+
+export const { start, handle } = logic([tally]);
+```
+
+Run it from the project directory:
+
+```sh title="Terminal"
+node --test test/
+```
+
+The harness comes with the SDK. It needs nothing beyond `@uqlock/widgets` and Node.
+
+## How the harness works
+
+`loadPlugin(file)` bundles your logic module as `devkit build` does. It loads the bundle
+in Node with a recording host in place of the browser. It returns a plugin you drive:
+
+| Member | What it does |
+| --- | --- |
+| `start(fields)` | Starts the logic, as the browser does when it loads it. `fields` replace the defaults: no grants, no settings, no widget copies, the light theme. |
+| `deliver(delivery, data)` | Hands the logic one delivery: a reply, a control's use, an event. |
+| `take()` | Returns the requests sent since the last `take()`. Each has `call`, `request` and `body`. |
+| `logs` | Every line logged, as `"<level> <text>"`. |
+| `refuse` | The code every request gets. `0`, the default, accepts them. |
+
+Give `loadPlugin` a second argument, `{ cwd }`, to resolve the file from another
+directory.
+
+A request is answered only when your test delivers the reply. Answer it with
+`{ d: "reply", call, result: { ok: … } }`. The `call` is the one `take()` returned.
+
+### A refused request
+
+Set `refuse` to make the plugin's next requests fail, as they would without a grant:
+
+```js title="test/tally.test.mjs (part)"
+plugin.refuse = 403;
+```
+
+A request in the SDK then rejects with a `RequestError` whose `code` is `403`. Test that
+your widget says so instead of breaking. If your code awaits the request, wait for the
+next turn before you read what it sent:
+
+```js title="test/tally.test.mjs (part)"
+await new Promise((resolve) => setImmediate(resolve));
+```
+
+## What the harness does not do
+
+Node is not the plugin host:
+
+- No memory limit, time limit or limit on outstanding requests applies.
+- The browser's checks do not run. A widget tree it would refuse passes here.
+- Node has globals the plugin host lacks, such as `URL` and `TextDecoder`.
+
+So also run `devkit build`, which warns about missing globals, and try the plugin in the
+browser with `--load-plugin`. See [Get started](/docs/plugins/getting-started/).
+
+## Test pure code without the harness
+
+Keep logic that does not talk to the browser in modules of its own. Test those with
+plain `node --test`. The [calculator plugin](https://github.com/uqlock/plugin-calculator)
+does this with its expression engine:
+
+```ts title="test/engine.test.ts (part)"
+test("arithmetic follows precedence and hides binary noise", () => {
+  assert.equal(first("2+3*4"), "14");
+  assert.equal(first("(2+3)*4"), "20");
+  assert.equal(first("0.1 + 0.2"), "0.3");
+});
+```
+
+Its `package.json` runs the tests with `node --test "test/*.test.ts"`. Node 22.18 and
+newer run TypeScript test files directly.
+
+To be sure code runs without a missing global, remove it during the test, as the
+calculator does:
+
+```ts title="test/host.test.ts (adapted)"
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+// The plugin host (QuickJS) has neither URL nor TextDecoder: the engine must not need them.
+test("the engine answers without URL or TextDecoder", async () => {
+  const saved = { URL: globalThis.URL, TextDecoder: globalThis.TextDecoder };
+  // @ts-expect-error: removed on purpose, as in the plugin host.
+  delete globalThis.URL;
+  // @ts-expect-error: removed on purpose, as in the plugin host.
+  delete globalThis.TextDecoder;
+  try {
+    const engine = await import(`../src/engine.ts?host=${Date.now()}`);
+    const rows = engine.answer("20 usd in eur", {
+      rates: new Map([["EUR", 1], ["USD", 0.8]]),
+      today: 0,
+      separators: "en",
+    }).rows;
+    assert.ok(rows.length > 0);
+  } finally {
+    Object.assign(globalThis, saved);
+  }
+});
+```
+
+<Aside>
+The query string in the `import` makes Node load the module again, without the globals.
+</Aside>

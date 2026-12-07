@@ -1,0 +1,206 @@
+---
+title: Run your own marketplace
+description: Keep a signed list of plugins in a Git repository or on any static HTTPS host with marketmaker, and let users add it with its address and key fingerprint.
+---
+import { Steps } from "@astrojs/starlight/components";
+import Aside from "../../../../../components/docs/Aside.astro";
+import Next from "../../../../../components/docs/Next.astro";
+
+```sh title="terminal"
+marketmaker key new market.key
+marketmaker init market --name "Example plugins" --key market.key
+marketmaker add market org.example.hello-0.1.0.nlplugin --key market.key
+marketmaker check market --fingerprint XBIJ-EUM5-P6NJ-LWKD-7KWL
+git -C market init && git -C market add . && git -C market commit -m "Example plugins"
+```
+
+Push that directory to a Git host or copy it to any static HTTPS host, and you have a
+marketplace. It is a directory of plain files, usually a Git repository: an index of plugins signed with the marketplace's own key, and the signed
+packages it lists. There is no server to run. Users add it in the browser with its
+address and its key's fingerprint, browse it and install from it through the same
+install card as a package file.
+
+`marketmaker` writes and signs the index and checks a marketplace the way the browser
+checks what it downloads, with the same code.
+
+## Install marketmaker
+
+`marketmaker` is a pre-release (0.0.1) and is not on crates.io. Install it from a
+checkout of [uqlock/marketmaker](https://github.com/uqlock/marketmaker), with Rust
+through `rustup` (the checkout selects its toolchain):
+
+```sh title="terminal"
+git clone https://github.com/uqlock/marketmaker
+cargo install --locked --path marketmaker/crates/marketmaker
+```
+
+## Create the marketplace
+
+<Steps>
+
+1. Make the marketplace's key. It is not your publisher key: it signs the list, and the
+   browser pins it when a user adds the marketplace.
+
+   ```sh title="terminal"
+   marketmaker key new market.key
+   ```
+
+   ```txt title="output"
+   wrote market.key
+   public key:  5444f4a1975b2cd1a75aa215a4be0d3e7534b01f2095fde396f993bd5223b97f
+   fingerprint: XBIJ-EUM5-P6NJ-LWKD-7KWL
+   full:        XBIJ-EUM5-P6NJ-LWKD-7KWL-WYBU-NYLE-XAX7-VYE6-XU77-XUKX-IY2U-IVBA
+   ```
+
+   It asks for a passphrase at the terminal, or reads it from `--passphrase-file <file>`.
+
+2. Write an empty, signed index:
+
+   ```sh title="terminal"
+   marketmaker init market --name "Example plugins" --key market.key
+   ```
+
+   ```txt title="output"
+   wrote a marketplace in market
+   key fingerprint: XBIJ-EUM5-P6NJ-LWKD-7KWL
+   expires: 2027-03-07T22:14:07Z
+   ```
+
+   `init` also writes a `README.md` that tells users the address and the fingerprint to
+   enter.
+
+3. List a signed package. `add` checks it as an install would, copies it to its path,
+   raises the index's serial and signs the index again:
+
+   ```sh title="terminal"
+   marketmaker add market org.example.hello-0.1.0.nlplugin --key market.key
+   ```
+
+   ```txt title="output"
+   listed org.example.hello 0.1.0 as packages/org.example.hello/org.example.hello-0.1.0.nlplugin (serial 2, expires 2027-03-07T22:14:12Z)
+   Commit and push the marketplace to publish it.
+   ```
+
+4. Check it, with the fingerprint, so a changed key is noticed:
+
+   ```sh title="terminal"
+   marketmaker check market --fingerprint XBIJ-EUM5-P6NJ-LWKD-7KWL
+   ```
+
+   ```txt title="output"
+   Example plugins: 1 plugin(s), serial 2, key XBIJ-EUM5-P6NJ-LWKD-7KWL, expires 2027-03-07T22:14:12Z
+   ```
+
+5. Commit and push the directory, or copy it to any static HTTPS host.
+
+</Steps>
+
+The result:
+
+```txt title="market/"
+README.md
+index.json
+index.json.sig
+packages/org.example.hello/org.example.hello-0.1.0.nlplugin
+```
+
+```json title="market/index.json"
+{
+  "format": 1,
+  "name": "Example plugins",
+  "key": "5444f4a1975b2cd1a75aa215a4be0d3e7534b01f2095fde396f993bd5223b97f",
+  "serial": 2,
+  "generated": "2026-12-07T22:14:12Z",
+  "expires": "2027-03-07T22:14:12Z",
+  "plugins": [
+    {
+      "id": "org.example.hello",
+      "name": "New plugin",
+      "description": "A widget written in JSX.",
+      "publisher": "New plugin",
+      "key": "50d8741ca2e70c55ce7a9fb7569448c735cae34fa2b15fc6be7c098317b89461",
+      "version": "0.1.0",
+      "sha256": "f0405b3e4ecacd1820b6277d34589a5c929a31f3faad31f56ade239d7e14ae64",
+      "size": 1042
+    }
+  ]
+}
+```
+
+## How users add it
+
+In **Settings**, **Plugins**, **Install a plugin**, under **Marketplaces**, users choose
+**Add a marketplace** and enter:
+
+- **Address**: the base URL the files are served from. A GitHub repository's page
+  (`https://github.com/<owner>/<repository>`) is read at its default branch through
+  `https://raw.githubusercontent.com/<owner>/<repository>/HEAD/`; any other `https://`
+  address is used as given.
+- **Key fingerprint**: the short form (`XBIJ-EUM5-P6NJ-LWKD-7KWL`) or the full one.
+
+The browser accepts the marketplace only if its index is signed by the key with that
+fingerprint, and pins that key. From then on it accepts an index only if the pinned key
+signed it, it has not expired, and its serial is not lower than the last one it
+accepted. A package downloaded from the marketplace must have exactly the size and
+SHA-256 the index lists, and is then verified and shown on the install card like a
+package file. For any marketplace but the official one, the card says the plugin comes
+from a third-party marketplace, names the host the user added it from, and says the
+browser's maintainers have not reviewed it.
+
+The browser fetches nothing from a marketplace until the user adds it, opens it or
+installs from it: not at start-up, and not when the settings open. Its requests carry no
+cookie or referrer; the host still learns the user's IP address, the time of each
+request and which packages were downloaded. Updates are found when the user opens the
+marketplace: a listed version newer than the installed one is offered there.
+
+## Keep it current
+
+- **Sign before it expires.** An index is valid for `--days` days after signing (90 by
+  default, at most 180). Run `marketmaker sign market --key market.key` again before
+  then; browsers refuse an expired index until it is signed again.
+- **New versions.** `marketmaker add` the newer package. It refuses a version that is
+  not newer than the listed one, and a package signed by another publisher key unless
+  the listed key rotated to it:
+
+  ```txt title="output"
+  error: org.example.hello 0.1.0 is not newer than the listed 0.1.0
+  ```
+
+- **Removing a plugin** is a hand edit of `index.json` and its file, then
+  `marketmaker sign`.
+- **Checks in CI.** `marketmaker check <dir> --fingerprint <fingerprint>` verifies the
+  signature, the expiry and every package, and refuses files the index does not list.
+  It needs no key, so it fits a job on pull requests; publishers can send their signed
+  package in a pull request for you to review and `add`.
+
+<Aside type="caution" title="The marketplace key cannot be changed in place">
+Browsers pin the marketplace's key. If you change it, your users must remove the
+marketplace and add it again with the new fingerprint. Keep the key file and its
+passphrase offline; signing happens on your machine and the signed files are committed,
+so the key never needs to be in CI.
+</Aside>
+
+## Packages in GitHub releases <Next />
+
+A marketplace in a GitHub repository can keep its packages out of the repository, each
+attached to a release of that same repository tagged `<id>-<version>`. GitHub then
+counts each package's downloads, and old versions do not grow the repository.
+0.1.0-alpha.1 cannot read such a marketplace (its index is format 2); the next release
+can.
+
+```sh title="terminal"
+marketmaker init market --name "Example plugins" --key market.key --packages github-releases
+marketmaker add market org.example.hello-0.1.0.nlplugin --key market.key
+gh release create org.example.hello-0.1.0 market/upload/org.example.hello-0.1.0/org.example.hello-0.1.0.nlplugin
+git -C market add index.json index.json.sig && git -C market commit -m "add org.example.hello 0.1.0" && git -C market push
+marketmaker check market --remote https://raw.githubusercontent.com/<owner>/<repository>/HEAD/
+```
+
+`add` leaves the package in `upload/` (which Git ignores) and never uploads it: attach it
+to its release before you push the index, or installs of the new version fail until you
+do. The browser derives each package's address from the marketplace's address, so the
+index cannot point anywhere else, and follows GitHub's redirect to its download host
+(HTTPS only, at most five redirects, each checked first). That host then also learns
+which package was downloaded and the user's IP address. `check --remote` downloads every
+listed package from where the browser will and checks it against the index; run it after
+each push.

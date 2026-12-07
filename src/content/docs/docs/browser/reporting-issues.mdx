@@ -1,0 +1,94 @@
+---
+title: Reporting issues
+description: Report a bug, a crash or an idea with the browser's diagnostics report, and report security problems privately.
+---
+import { Steps } from "@astrojs/starlight/components";
+import Aside from "../../../../components/docs/Aside.astro";
+
+If something does not work, crashes or could be better, tell us on GitHub. A good report
+takes a few minutes and makes the problem much easier to fix. Security problems go
+through a private channel instead; see [Security problems](#security-problems).
+
+## Copy the diagnostics report
+
+The diagnostics report tells us which build you use, how you installed it, and what
+your system offers that the browser's features need.
+
+<Steps>
+
+1. Open **Settings › Advanced › Diagnostics**.
+2. Click **Show report**. Read it: you see exactly what will be copied.
+3. Tick **Include plugin ids** only if the problem might involve a plugin. Otherwise
+   the report only counts your plugins.
+4. Click **Copy**, and paste it into your report.
+
+</Steps>
+
+The report names no page, file, account or key of yours.
+
+If the browser does not start at all, give the `version` and `commit` lines of
+`/opt/nyzuri-browser/build-info.json` instead, with your distribution and whether you
+use X11 or Wayland.
+
+## Open a report
+
+Pick the form that fits:
+
+| Form | Use it for |
+|---|---|
+| [Bug report](https://github.com/uqlock/browser/issues/new?template=bug.yml) | Something does not work as it should. |
+| [Crash](https://github.com/uqlock/browser/issues/new?template=crash.yml) | The browser, a tab or a part of it closed or stopped unexpectedly. |
+| [Idea](https://github.com/uqlock/browser/issues/new?template=idea.yml) | Something the browser could do, or do differently. |
+
+You need a GitHub account. Each form asks for the diagnostics report, the steps that
+lead to the problem, what you expected and what happened instead. A screenshot often
+helps.
+
+Before you send it, read everything you paste. Leave out page addresses, user names,
+passwords and file paths that contain your name.
+
+### A crash
+
+The crash form asks for the system's crash summary, if you have one:
+
+```sh title="terminal"
+coredumpctl list --since today
+coredumpctl info <PID>
+```
+
+Paste the lines from `PID:` to the end of `Stack trace of thread`. If
+`coredumpctl` is missing, install `systemd-coredump`, or leave that field empty.
+
+It also helps to start the browser from a terminal (`nyzuri-browser`) and paste the last
+lines it printed, especially those starting with `error:` or `warning:`.
+
+<Aside type="danger" title="Never attach a crash dump">
+A full crash dump (`coredumpctl dump`) holds the pages you had open, your cookies and
+possibly your passwords. Never attach one, and never paste the memory of a process.
+</Aside>
+
+<Aside type="note" title="Crashes of the main window">
+The browser's main process cannot be read by other programs running as you, so its own
+crashes show only with `sudo coredumpctl list` (on systems that allow it). Crashes of
+tabs and helper processes show without `sudo`. An empty list does not mean nothing
+crashed.
+</Aside>
+
+## Security problems
+
+Never report a security problem in a public issue.
+
+<Steps>
+
+1. Open the [browser's repository](https://github.com/uqlock/browser) on GitHub.
+2. Open the **Security** tab and choose **Report a vulnerability**. Only the maintainers
+   see your report until a fix is published.
+3. Include the browser version and commit (the diagnostics report shows both), the
+   steps that reproduce the problem, and what an attacker gains. Say whether it needs a
+   malicious page, a malicious plugin, another program running as the same user, or
+   physical access.
+
+</Steps>
+
+Programs running as root or administrator are out of scope. The browser is in alpha:
+only the latest pre-release is supported, and fixes go to the next pre-release.

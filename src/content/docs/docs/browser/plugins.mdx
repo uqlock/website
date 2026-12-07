@@ -1,0 +1,113 @@
+---
+title: Plugins
+description: Install plugins from a package file or a marketplace, see and change what each one may do, update, roll back or remove them.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+Plugins add features to the browser: address-bar shortcuts, widgets, themes and more.
+Before you install one, the browser shows what it asks to do, and nothing is installed
+until you agree. You can change what a plugin may do, or remove it, at any time.
+
+Plugins work on Linux only.
+
+<Aside type="caution" title="In the current release (0.1.0-alpha.1)">
+- The official marketplace is listed but not available yet. It opens with the next
+  release.
+- Plugins built with the 0.2.0 plugin tools, which includes the plugins in the official
+  marketplace, do not load in 0.1.0-alpha.1. They need the next release.
+
+You can still install a package file or add another marketplace, as below.
+</Aside>
+
+## Install a plugin
+
+Open **Settings › Plugins › Install**. There are two ways:
+
+- **From a package file.** The publisher gives you a signed package file. Choose it, and
+  the install card opens.
+- **From a marketplace.** A marketplace is a list of plugins that someone keeps. Click
+  **Add a marketplace**, type its address and its **key fingerprint** (the publisher of
+  the marketplace gives you both), then browse it and click **Install** on a plugin.
+
+The **official marketplace** <Next /> is kept by the browser's maintainers. It is built
+in, so you can browse and install from it without typing a fingerprint. Its key
+fingerprint is `ZTBU-TPCC-L37L-BJUP-SSIR`.
+
+## Read the install card
+
+The install card tells you, before anything happens:
+
+- what the plugin asks to do, grouped by how risky it is (low, medium, high, critical,
+  sensitive), with the riskiest highlighted;
+- which parts of the browser it replaces, if any;
+- which events it wants to hear about, such as "a tab opened";
+- who published it, and whether this browser has seen their key before.
+
+If the plugin comes from a marketplace other than the official one, the card says that
+the browser's maintainers did not review it.
+
+<figure class="shot"><img src="/docs/img/plugin-install-card.webp" alt="The install card for a plugin called Bangs, version 0.2.0: its description, the publisher uqLock with a key that is new to this browser, one medium permission to read what you type in the address bar after its keyword, and the buttons Cancel and Install." width="1160" height="740" loading="lazy" /><figcaption>The install card in the next release, for the Bangs plugin. In 0.1.0-alpha.1 the card shows the same information, without the count of what the plugin adds.</figcaption></figure>
+
+The full list of permissions and what each grade means is on
+[Capabilities](/docs/plugins/capabilities/), from
+[low](/docs/plugins/capabilities/#grade-low) to
+[sensitive](/docs/plugins/capabilities/#grade-sensitive).
+
+### Sensitive permissions
+
+For the most sensitive permissions, a click is not enough. You hold the button for two
+seconds, or type the plugin's name. These permissions are stored encrypted with your
+[saved passwords](/docs/browser/passwords/), so they need those set up.
+
+## Change what a plugin may do
+
+Each installed plugin has its own entry in **Settings**, at the bottom of the list,
+below the browser's own categories. There you can:
+
+- turn each permission and each event on or off;
+- see what the plugin read during this session;
+- change the plugin's own settings.
+
+Turning off a permission the plugin needs may stop the plugin from working.
+
+## Updates
+
+**Check for updates** in **Settings › Plugins › Installed** looks for new versions. An
+update is accepted only if it is signed by the same publisher. If the new version asks
+for anything new, the browser asks you again first.
+
+If an update does not work for you, **Roll back to** the version you had before.
+
+## Remove a plugin
+
+Click **Uninstall** on the plugin's entry in **Settings › Plugins › Installed**, then
+**Uninstall and delete its data**. The plugin and everything it stored are removed.
+
+## If something goes wrong
+
+- If a plugin's files are changed on disk after you installed it, the browser turns it
+  off and tells you.
+- To start the browser without any plugin changing its interface or layout, start it
+  from a terminal with `nyzuri-browser --safe-mode`.
+- After three failed starts within 15 minutes, the browser starts in safe mode by
+  itself. See [Troubleshooting](/docs/browser/troubleshooting/#the-browser-starts-in-safe-mode).
+
+## Details
+
+What is checked by the project's tests:
+
+- An installed package loads only when it is signed by the key the browser pinned when
+  you installed it.
+- An update is accepted only from that key, or from a key it handed over to through a
+  signed rotation chain.
+- A hold-to-confirm sheet confirms only after a 2-second hold, or after the plugin's
+  name is typed.
+- A theme-only package gets a card saying it cannot run code or read anything.
+- A marketplace is added only if the fingerprint you typed matches its key.
+- A marketplace is contacted only when you add it, open it or install from it.
+- A plugin from a marketplace other than the official one is marked as coming from a
+  third-party marketplace.
+
+To build your own plugin, start with [Getting started](/docs/plugins/getting-started/).
+To publish one, see [Publishing](/docs/plugins/publish/).

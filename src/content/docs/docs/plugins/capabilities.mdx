@@ -1,0 +1,128 @@
+---
+title: Capabilities
+description: Ask for what your plugin needs. Each capability's grade, how users give and take it back, and which ones run your plugin alone.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+import CapabilityTable from "../../../../components/docs/CapabilityTable.astro";
+import ReferenceSource from "../../../../components/docs/ReferenceSource.astro";
+import Next from "../../../../components/docs/Next.astro";
+
+This is how the demo counter in the devkit repository asks for its capabilities. It
+needs none to start, and asks for two the user may give later:
+
+```json title="plugin.json (part)"
+"capabilities": { "optional": ["tabs.read", "notify"] }
+```
+
+A capability is one thing a plugin may do or read. The browser checks every request and
+every event against the plugin's grants. A request without its grant is answered with
+`403` and never carried out.
+
+## Required and optional
+
+- **`required`**: the user sees these on the install card. Installing gives them all.
+  Declining cancels the install.
+- **`optional`**: the plugin installs without them. The user turns them on later, in
+  the plugin's settings, under **What it may do**.
+
+Your plugin must work without its optional capabilities. Handle a `403` as "not
+allowed", and say so in your widget.
+
+<Aside>
+A plugin cannot ask for an optional capability at run time yet. The request for it
+answers "not available yet". Tell users where to turn the capability on instead.
+</Aside>
+
+List only what you use. The install card shows everything you list, required or
+optional, so a long list costs you users.
+
+## Grades
+
+Each capability has a grade. The grade decides how the browser asks for it.
+
+| Grade | What it covers | How it is asked |
+| --- | --- | --- |
+| Low | Small actions that read nothing, such as a notice | On the install card |
+| Medium | Reading or changing tabs and workspaces, a keyword, page styles and rules | On the install card |
+| High | Addresses, history, downloads, what the shield blocked | On the install card |
+| Critical | What pages show, scripts in pages, private tabs, protected containers | On the install card, emphasised; some with a hold |
+| Sensitive | Acting for the user, filling saved logins | Always with a hold |
+
+The install card lists every capability by grade. It lists each host and each site.
+When a reading capability of High grade or above comes with a `net:` capability, the
+card says in one sentence that the plugin can read that data and send it to that host.
+
+### Hold to confirm
+
+Some grants need a hold. The user presses and holds a control for 2 seconds after it
+arms, or types the plugin's name. A look-alike name is refused. These grants need it:
+
+- every Sensitive capability;
+- `page.scripts.main`;
+- `page.scripts` when its scripts reach every site;
+- `tabs.private` and `containers.protected`;
+- `omnibox.suggest` <Next />.
+
+## Network
+
+`net:<host>` lets the plugin fetch from one host over HTTPS:
+
+```json title="plugin.json (part)"
+"capabilities": { "optional": ["net:api.frankfurter.dev"] }
+```
+
+- The host must match exactly. `net:example.org` does not cover `www.example.org`.
+- Only HTTPS on port 443. Every redirect is checked against the same rules.
+- A host that resolves to a loopback, private or other reserved address is refused.
+- No cookies are sent, and the plugin never sees `set-cookie`.
+
+`net:user` is for hosts the user types in your plugin's settings, such as their own
+server. The user confirms each host. The plugin may fetch from it only while it holds
+`net:user`, the user allows that host, and a setting still names it.
+
+See [Storage and network](/docs/plugins/storage-and-network/) for the request itself.
+
+## Plugins that run alone
+
+Plugin logic runs in a plugin host, a separate process. Several plugins can share one
+host. A plugin runs in a host of its own when its manifest lists:
+
+- a Sensitive capability, required or optional;
+- `page.scripts` or `page.scripts.main`;
+- `omnibox.suggest` <Next />.
+
+The manifest decides this, not the grants. Giving or taking back a capability does not
+move a plugin to another host. A plugin with JavaScript logic always runs alone in its
+own process.
+
+The plugin host is designed to run in a sandbox of its own, with no files and no network
+(ADR 0018). Treat that as the design, not as a promise about every system.
+
+## Taking a grant back
+
+Users can turn off any grant in the plugin's settings. The plugin's next request that
+needs it gets `403`. Its events for that capability stop.
+
+An update that adds capabilities, hosts, sites, pieces of the interface or memory waits
+for the user's consent. Grants that an update no longer lists are dropped.
+
+## Unpacked plugins
+
+A plugin loaded with `--load-plugin` starts with no grants. Its settings show a
+**Permissions** list with a switch for each capability. Sensitive capabilities stay off:
+they need the consent of an installation.
+
+## Not in use yet
+
+A manifest may list these capabilities, but nothing in the browser uses them yet:
+`automation`, `credentials.fill`, `ui.html`, `clipboard.read`, `history.read` and
+`page.read`.
+
+These requests answer "not available yet": `events_set`, `widget_badge`,
+`capability_request`, `history_query`, `shield_page` and `page_snapshot`.
+
+## All capabilities
+
+<CapabilityTable />
+
+<ReferenceSource table="capabilities" />

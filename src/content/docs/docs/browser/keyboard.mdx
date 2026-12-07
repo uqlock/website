@@ -1,0 +1,121 @@
+---
+title: Keyboard shortcuts
+description: The browser's keyboard shortcuts, how to change them, and how to use the browser without a mouse with link hints, caret browsing and Vim-style keys.
+---
+import Aside from "../../../../components/docs/Aside.astro";
+
+Almost everything in the browser has a keyboard shortcut. You can change any of them in
+**Settings › Keyboard › Shortcuts**, where **Add a shortcut** gives an action more keys.
+Shortcuts need <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or a function key, because they work
+inside pages too. **Restore** puts every key back to the browser's defaults.
+
+## Tabs and windows
+
+| Action | Keys |
+|---|---|
+| New tab | <kbd>Ctrl</kbd>+<kbd>T</kbd> |
+| New window | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
+| New private tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> |
+| New container tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> |
+| Close tab | <kbd>Ctrl</kbd>+<kbd>W</kbd> |
+| Reopen closed tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> |
+| Next tab | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> or <kbd>Ctrl</kbd>+<kbd>Page Down</kbd> |
+| Previous tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> or <kbd>Ctrl</kbd>+<kbd>Page Up</kbd> |
+| Go to tab 1 to 8 | <kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd> |
+| Go to the last tab | <kbd>Ctrl</kbd>+<kbd>9</kbd> |
+| Search open tabs | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> |
+| Switch to workspace 1 to 9 | <kbd>Alt</kbd>+<kbd>1</kbd> … <kbd>Alt</kbd>+<kbd>9</kbd> |
+
+## Pages
+
+| Action | Keys |
+|---|---|
+| Go to the address bar | <kbd>Ctrl</kbd>+<kbd>L</kbd> or <kbd>Alt</kbd>+<kbd>D</kbd> |
+| Back | <kbd>Alt</kbd>+<kbd>←</kbd> |
+| Forward | <kbd>Alt</kbd>+<kbd>→</kbd> |
+| Home page | <kbd>Alt</kbd>+<kbd>Home</kbd> |
+| Reload | <kbd>Ctrl</kbd>+<kbd>R</kbd> or <kbd>F5</kbd> |
+| Reload, ignoring saved copies | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, <kbd>Shift</kbd>+<kbd>F5</kbd> or <kbd>Ctrl</kbd>+<kbd>F5</kbd> |
+| Find in page | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
+| Find next | <kbd>F3</kbd> or <kbd>Ctrl</kbd>+<kbd>G</kbd> |
+| Find previous | <kbd>Shift</kbd>+<kbd>F3</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> |
+| Zoom in | <kbd>Ctrl</kbd>+<kbd>+</kbd> |
+| Zoom out | <kbd>Ctrl</kbd>+<kbd>-</kbd> |
+| Normal size | <kbd>Ctrl</kbd>+<kbd>0</kbd> |
+| Bookmark this page | <kbd>Ctrl</kbd>+<kbd>D</kbd> |
+| Save page | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| Print | <kbd>Ctrl</kbd>+<kbd>P</kbd> |
+| Full screen | <kbd>F11</kbd> |
+
+Some web apps, such as online editors, use <kbd>Ctrl</kbd>+<kbd>S</kbd> and
+<kbd>Ctrl</kbd>+<kbd>D</kbd> themselves. On those pages the page gets the keys first.
+
+## The browser
+
+| Action | Keys |
+|---|---|
+| History | <kbd>Ctrl</kbd>+<kbd>H</kbd> |
+| Downloads | <kbd>Ctrl</kbd>+<kbd>J</kbd> |
+| Narrow sidebar on or off | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+| Move between sidebar, address bar and page | <kbd>F6</kbd> and <kbd>Shift</kbd>+<kbd>F6</kbd> |
+| Escape a page that traps you | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> |
+| Developer tools (test profiles only) | <kbd>F12</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> |
+
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> cannot be changed. It always takes a page
+out of full screen, stops its messages and shows which site it is. See
+[Blocking](/docs/browser/blocking/#escape-a-page-that-traps-you).
+
+## In the tab list
+
+When the tab list has the keyboard focus:
+
+| Keys | What they do |
+|---|---|
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move between tabs |
+| <kbd>Home</kbd> <kbd>End</kbd> | First or last tab |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> | Open the tab |
+| <kbd>←</kbd> <kbd>→</kbd> | Fold or unfold a group |
+| <kbd>F2</kbd> | Rename |
+
+## Using the browser without a mouse
+
+**Link hints.** Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>. Every link on
+the page gets a short label of letters. Type a label to follow its link. Hold
+<kbd>Shift</kbd> while typing the last letter to open the link in a new tab.
+
+**Caret browsing.** Press <kbd>F7</kbd> to move through a page's text with the arrow
+keys, as in a text editor. Hold <kbd>Shift</kbd> with the arrows to select. The
+setting **Ask before F7 turns caret browsing on** guards against pressing it by
+accident.
+
+**Vim mode.** Turn it on in **Settings › Keyboard › Vim mode**. Then single keys work on
+any page, as long as you are not typing in a field:
+
+| Keys | What they do |
+|---|---|
+| <kbd>j</kbd> / <kbd>k</kbd> | Scroll down / up |
+| <kbd>d</kbd> / <kbd>u</kbd> | Scroll half a page down / up |
+| <kbd>g</kbd><kbd>g</kbd> / <kbd>G</kbd> | Top / bottom of the page |
+| <kbd>H</kbd> / <kbd>L</kbd> | Back / forward |
+| <kbd>J</kbd> / <kbd>K</kbd> | Previous / next tab |
+| <kbd>f</kbd> / <kbd>F</kbd> | Link hints / link hints in a new tab |
+| <kbd>/</kbd> | Find in page |
+| <kbd>x</kbd> | Close tab |
+| <kbd>o</kbd> | Go to the address bar |
+| <kbd>t</kbd> | New tab |
+| <kbd>i</kbd> | Pass the next keys to the page (<kbd>Esc</kbd> to come back) |
+
+## Mouse shortcuts in the sidebar
+
+On an empty part of the sidebar:
+
+- **Double-click** opens a new tab.
+- **Middle-click** opens the address you copied.
+
+You can change these in **Settings › Keyboard › Shortcuts**, under **Sidebar gestures**.
+
+<Aside type="note" title="Keys plugins cannot take">
+Plugins can add shortcuts, but never on the keys that keep you in control: the address
+bar, new and closed tabs, switching tabs, reloading, <kbd>Esc</kbd> and
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.
+</Aside>
