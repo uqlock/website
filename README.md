@@ -62,7 +62,7 @@ Astro's telemetry is turned off in every npm script (`ASTRO_TELEMETRY_DISABLED=1
   SVGs), screenshots as AVIF and WebP (`Shot.astro`), the interface icons
   (`Icon.astro`), plugin cards and icons.
 - `src/data/night.json`: the first bytes of the sealed files of a throwaway profile,
-  shown as a texture on the home page.
+  blurred into a texture on the home page.
 - `public/brand/`: the brand's files, copied unedited, and the transparent mark derived
   from them; `public/css/site.css` the one stylesheet; `public/img/` crops of the
   browser's screenshots, made by `scripts/screenshots.sh` (`SHOTS=<folder of PNGs> sh

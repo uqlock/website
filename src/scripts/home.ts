@@ -150,13 +150,11 @@ function evening() {
   gsap.fromTo(".evening .beat__text > *", { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: ".evening", start: "top 65%" } });
 }
 
-/** Night: the arcs close into rings around the tab; what lies around it shows, then blurs. */
+/** Night: the arcs close into rings around the tab, over a blur of what is kept sealed. */
 function night() {
   const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".night", start: "top 80%", end: "bottom 60%", scrub: 0.8 } });
   tl.fromTo(".vault__ring path", { drawSVG: "0% 25%" }, { drawSVG: "0% 100%", stagger: 0.12, duration: 1 }, 0)
-    .fromTo(".bytes--sharp", { opacity: 0 }, { opacity: 0.35, duration: 0.3 }, 0)
-    .to(".bytes--sharp", { opacity: 0, duration: 0.4 }, 0.45)
-    .fromTo(".bytes--soft", { opacity: 0 }, { opacity: 0.4, duration: 0.5 }, 0.45);
+    .fromTo(".bytes", { opacity: 0 }, { opacity: 0.22, duration: 0.6 }, 0.2);
   gsap.fromTo(".night__grid > div:first-child > *", { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.15, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".night", start: "top 60%" } });
 }
 

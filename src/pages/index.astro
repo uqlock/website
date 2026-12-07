@@ -36,7 +36,7 @@ const claims = doc("docs/security/claims.md");
 // cef-dll-sys 158.0.0+158.0.6): CEF 158.0.6 is Chromium 158.0.8127.89.
 const chromium = 158;
 // The real first bytes of the sealed files from a throwaway profile (src/data/night.json),
-// repeated into the texture behind the night: a picture, never read as text.
+// repeated into the texture behind the night: blurred into a picture, never readable.
 const bytes = Array.from({ length: 14 }, () => [...night.profile, ...night.container].map((f) => f.head).join(" ")).join(" ");
 // The brand's arcs (public/brand/nyzuri-mark.svg), and the same arcs closed into rings.
 const ARCS = ["M126 386A260 260 0 0 1 386 126", "M198 386A188 188 0 0 1 386 198", "M270 386A116 116 0 0 1 386 270"];
@@ -178,8 +178,7 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
         <a class="more-link" href={claims}>What is covered, and what is not<Icon name="arrow" /></a>
       </div>
       <div class="vault" aria-hidden="true">
-        <div class="bytes bytes--sharp" data-nosnippet>{bytes}</div>
-        <div class="bytes bytes--soft" data-nosnippet>{bytes}</div>
+        <div class="bytes" data-nosnippet>{bytes}</div>
         <svg class="vault__ring" viewBox="0 0 200 200" focusable="false">
           <path class="r1" d={ring(96)} /><path class="r2" d={ring(84)} /><path class="r3" d={ring(72)} />
         </svg>
