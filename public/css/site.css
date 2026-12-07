@@ -62,7 +62,9 @@
 .statement__line { max-width: 56ch; font-size: var(--t-lead); }
 
 /* ---- split-text-left (home #plugins): the screenshot at its corner, cut by the frame */
-.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+/* at no weight, so a .stack-N parent still spaces the list from what is above it */
+:where(.facts) { margin: 0; }
+.facts { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
 .facts li { padding-top: var(--s-2); border-top: 1px solid var(--line); }
 .shot-corner { --ax: 56px; --ay: 56px; width: 700px; border-radius: var(--r-md); overflow: hidden;
   box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 30px 60px -30px rgb(0 0 0 / .45); }
@@ -154,7 +156,7 @@
 .hero__kicker { display: flex; align-items: center; gap: 10px; }
 
 /* ---- a plugin's install card, drawn from its package (as the browser draws it, dark) */
-.install { position: absolute; left: 48px; top: 48px; right: -28px; background: #232323; color: #ececec; border-radius: 12px; padding: 20px;
+.install { position: absolute; left: 48px; top: 48px; right: 48px; background: #232323; color: #ececec; border-radius: 12px; padding: 20px;
   font: 400 13px/1.45 var(--font-text); box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 30px 60px -30px rgb(0 0 0 / .6); display: grid; gap: 12px; }
 .install__head { display: flex; justify-content: space-between; gap: 12px; }
 .install__head b { font-weight: 600; font-size: 15px; }
@@ -168,7 +170,7 @@
 .install__acts { display: flex; justify-content: flex-end; gap: 8px; }
 .install__acts span { padding: 6px 12px; border-radius: 8px; background: #333; }
 .install__acts .is-main { background: #ececec; color: #161616; }
-@media (max-width: 639px) { .install { left: 16px; top: 16px; right: -16px; } .install__desc { display: none; } }
+@media (max-width: 639px) { .install { left: 16px; top: 16px; right: 16px; } .install__desc { display: none; } }
 
 /* ---- a plugin's capabilities and package facts */
 .caps { list-style: none; margin: 0; padding: 0; }
