@@ -5,10 +5,18 @@
   "description": "The website of Nyzuri Browser",
   "license": "MIT OR Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
     "check": "node scripts/check.mjs",
     "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.7",
+    "astro": "7.4.14"
   }
 }

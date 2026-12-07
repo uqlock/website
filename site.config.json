@@ -1,4 +1,5 @@
 {
+  "siteUrl": "https://uqlock.com",
   "browserRepo": "uqlock/browser",
   "registryRepo": "uqlock/registry",
   "registryBase": "https://raw.githubusercontent.com/uqlock/registry/HEAD/",
