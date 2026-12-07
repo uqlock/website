@@ -60,9 +60,9 @@ const json = JSON.stringify(ld).replace(/</g, "\\u003c");
   <section class="section" id="tabs" aria-labelledby="tabs-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 class="span-5" id="tabs-h">Every tab in a sidebar, frozen when hidden</h2>
+        <h2 class="span-5" id="tabs-h">Browser tabs in a sidebar, frozen when hidden</h2>
         <div class="span-6 start-7 stack-4">
-          <p class="muted">A tab you leave is frozen after 30 seconds. Past the memory budget, 1024 MiB by default, background tabs are compressed into zram. Ctrl+Shift+A searches the open tabs of every workspace.</p>
+          <p>A tab you leave is frozen after 30 seconds. Past the memory budget, 1024 MiB by default, background tabs are compressed into zram. Ctrl+Shift+A searches the open tabs of every workspace.</p>
           <a class="link" href={`${REPO}#what-works-today`}>Read what works today</a>
         </div>
       </div>
@@ -73,7 +73,7 @@ const json = JSON.stringify(ld).replace(/</g, "\\u003c");
               <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="ui-win__crumb">Main <i>/</i> <b>Tabs</b></span>
               <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search tabs</span><span class="ui-kbd">Ctrl Shift A</span></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span></span>
             </div>
             <div class="ui-win__body">
               <nav class="ui-win__side" aria-hidden="true">
@@ -126,24 +126,24 @@ const json = JSON.stringify(ld).replace(/</g, "\\u003c");
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="privacy-h">Built against password and cookie stealers. <span class="muted">Each claim has a test in the source.</span></h2>
+          <h2 id="privacy-h">A browser built against password and cookie stealers. <span class="muted">Each claim has a test in the source.</span></h2>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
-            <h3>Seals saved passwords</h3>
+            <h3>Seals the browser's saved passwords</h3>
             <p>No saved password, typed user name or keyring password is in the profile in plain form. They open with a password, a FIDO2 key or the TPM and a PIN.</p>
             <div class="panel"><div class="stage stage--fade-b"><div class="at-corner to-edge shot-corner"><Shot name="vault" width={1400} height={1000} alt="The card that asks for a password to protect saved passwords, with a security key as the other way" class="shot-corner__img" /></div></div></div>
           </article>
           <article class="card card--row card--open span-6">
-            <h3>Warns before a password leaves</h3>
+            <h3>Warns when a password goes to another web site</h3>
             <p>Type a saved password into another site's page and the sidebar names both sites before the form is sent.</p>
             <div class="panel">
               <div class="stage stage--fade-b"><div class="at-rise fit notify-fit" data-ui-loop>
                 <div class="ui ui-notify" data-ui="notify">
                   <ul class="ui-notify__list" data-notify-list>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.2v.1"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Password of another site<time>now</time></span><span class="ui-note__body">Saved for atlas-cloud.example, typed on atlas-login.example</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Details</span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Not offered for saving<time>now</time></span><span class="ui-note__body">The page is not its site</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Filled on its own origin<time>2m</time></span><span class="ui-note__body">atlas-cloud.example, same scheme and port</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3M8 11.2v.1"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Password of another site<time>now</time></span><span class="ui-note__body">Saved for atlas-cloud.example</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Details</span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Not offered for saving<time>now</time></span><span class="ui-note__body">Typed on atlas-login.example</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Filled on its own origin<time>2m</time></span><span class="ui-note__body">atlas-cloud.example only</span></span></li>
                   </ul>
                 </div>
               </div></div>
@@ -161,7 +161,7 @@ const json = JSON.stringify(ld).replace(/</g, "\\u003c");
           <h3>Keeps sessions apart</h3>
           <p>Containers have their own cookies and storage. Nothing a private tab saw is in the profile after the browser exits.</p>
           <div class="panel">
-            <div class="dg" data-diagram='{"layout":"hub","alt":"One browser, four separate sessions: the main one, a work container, a bank container and private tabs kept in memory.","center":{"label":"Nyzuri Browser","icon":"text:N"},"spokes":[{"label":"Main","icon":"ui:layers"},{"label":"Work container","icon":"ui:briefcase"},{"label":"Bank container","icon":"ui:landmark"},{"label":"Private tabs","icon":"ui:eye-off"}]}'></div>
+            <div class="dg" data-diagram='{"layout":"hub","alt":"One browser, four separate sessions: the main one, a work container, a bank container and private tabs kept in memory.","center":{"label":"Nyzuri Browser","icon":"ui:globe"},"spokes":[{"label":"Main","icon":"ui:layers"},{"label":"Work container","icon":"ui:briefcase"},{"label":"Bank container","icon":"ui:landmark"},{"label":"Private tabs","icon":"ui:eye-off"}]}'></div>
           </div>
         </article>
       </div>
@@ -170,16 +170,35 @@ const json = JSON.stringify(ld).replace(/</g, "\\u003c");
 
   <section class="section statement" id="requests" data-moment="liquid-type" aria-labelledby="requests-h">
     <div class="wrap">
-      <h2 class="mo-lt__type" id="requests-h">Only the requests you cause</h2>
+      <h2 class="mo-lt__type" id="requests-h">Only the web requests you cause</h2>
       <p class="statement__line">With the default settings and left idle, the browser requested nothing but its filter lists; the daily update check is the other exception. Checked with Chromium's NetLog on one machine and network so far.</p>
     </div>
   </section>
 
+  <section class="section ground-surface" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="questions-h">Questions</h2>
+          <p>Bugs and ideas go to the issue forms; the testing guide says how.</p>
+          <a class="link" href={doc("docs/testing-guide.md")}>Open the testing guide</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Is the browser ready for daily use?</h3><p>No. It is an alpha, and test builds can lose data. Keep another browser for anything important.</p></div>
+          <div class="faq__item"><h3>Which Linux systems does it run on?</h3><p>x86_64 Linux with kernel 5.3 or later and unprivileged user namespaces. Compressing tabs needs cgroup v2 and zram.</p></div>
+          <div class="faq__item"><h3>Is Nyzuri Browser Chrome with another skin?</h3><p>It uses Chromium's engine and sandbox through CEF. The window, tabs, settings and prompts are its own; no Chrome or Google interface is in it.</p></div>
+          <div class="faq__item"><h3>What does the browser cost?</h3><p>Nothing. Nyzuri Browser is free software under GPL-3.0-or-later.</p></div>
+          <div class="faq__item"><h3>Does the browser sync?</h3><p>Only if you turn it on. Bookmarks, settings, themes and shortcuts are sealed on your device and kept in a folder or on WebDAV storage you choose.</p></div>
+          <div class="faq__item"><h3>Where do I report a security issue?</h3><p>Privately, through GitHub's vulnerability reporting, as <a href={doc("SECURITY.md")}>SECURITY.md</a> describes.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="section ground-surface" id="plugins" aria-labelledby="plugins-h">
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-6">
-          <h2 id="plugins-h">Plugins that show what they may read</h2>
+          <h2 id="plugins-h">Browser plugins that show what they may read</h2>
           <p class="t-lead">Each plugin runs in a host process that cannot open files, create sockets or start programs. Before you install it, a card lists every capability it asks for, graded from low to critical.</p>
           <ul class="facts">
             {plugins.length > 0 && <li>{plugins.map((p) => p.name).join(", ")} in the marketplace</li>}
@@ -199,23 +218,4 @@ const json = JSON.stringify(ld).replace(/</g, "\\u003c");
     </div>
   </section>
 
-  <section class="section ground-surface" id="questions" aria-labelledby="questions-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-4">
-          <h2 id="questions-h">Questions</h2>
-          <p class="muted">Bugs and ideas go to the issue forms; the testing guide says how.</p>
-          <a class="link" href={doc("docs/testing-guide.md")}>Open the testing guide</a>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is it ready for daily use?</h3><p>No. It is an alpha, and test builds can lose data. Keep another browser for anything important.</p></div>
-          <div class="faq__item"><h3>Which systems does it run on?</h3><p>x86_64 Linux with kernel 5.3 or later and unprivileged user namespaces. Compressing tabs needs cgroup v2 and zram.</p></div>
-          <div class="faq__item"><h3>Is it Chrome with another skin?</h3><p>It uses Chromium's engine and sandbox through CEF. The window, tabs, settings and prompts are its own; no Chrome or Google interface is in it.</p></div>
-          <div class="faq__item"><h3>What does it cost?</h3><p>Nothing. Nyzuri Browser is free software under GPL-3.0-or-later.</p></div>
-          <div class="faq__item"><h3>Does it sync?</h3><p>Only if you turn it on. Bookmarks, settings, themes and shortcuts are sealed on your device and kept in a folder or on WebDAV storage you choose.</p></div>
-          <div class="faq__item"><h3>Where do I report a security issue?</h3><p>Privately, through GitHub's vulnerability reporting, as <a href={doc("SECURITY.md")}>SECURITY.md</a> describes.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
 </Base>
