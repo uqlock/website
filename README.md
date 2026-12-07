@@ -67,9 +67,8 @@ Astro's telemetry is turned off in every npm script (`ASTRO_TELEMETRY_DISABLED=1
   from them; `public/css/site.css` the one stylesheet; `public/img/` crops of the
   browser's screenshots, made by `scripts/screenshots.sh` (`SHOTS=<folder of PNGs> sh
   scripts/screenshots.sh`); `public/fonts/` the self-hosted fonts with their licences.
-- `scripts/check.mjs` checks the built site; links to the documentation (`/docs/...`)
-  are listed in its `DOCS_LINKS`, because the documentation is built by its own part
-  of the site.
+- `scripts/check.mjs` checks the built site, the documentation included: every link
+  inside the site must name a built file, and a fragment an id on that page.
 - `public/_headers`: the Content-Security-Policy and other headers. Every page also
   states the policy in a meta tag (all but `frame-ancestors`, which only a header can
   carry); `npm run check` fails if the two differ, or if a page has an inline script,

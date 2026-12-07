@@ -16,8 +16,6 @@ const files = new Set(
     .filter((f) => !f.split("/").some((part) => part.startsWith("."))),
 );
 const problems = [];
-/** Links into the docs, which the docs branch writes: the start page and the publishing guide. */
-const DOCS_LINKS = new Set(["/docs/", "/docs/plugins/publish/"]);
 
 // The policy the headers send; a meta tag cannot carry frame-ancestors, so pages state the rest.
 // The documentation (/docs/*) and its search index (/pagefind/*) have a policy of their own,
@@ -80,9 +78,6 @@ for (const [file, html] of pages) {
       else if (tag !== "a" && !html.includes(`<link rel="canonical" href="${value}"`)) where(`<${tag}> loads ${value} from elsewhere`);
       continue;
     }
-    // The docs (/docs/) are built from another branch into the same site; until they
-    // are merged, links into them cannot be checked here. Only these are allowed.
-    if (tag === "a" && DOCS_LINKS.has(value)) continue;
     const [target, fragment] = value.split("#");
     const resolved = target === "" ? file : target.startsWith("/") ? fileOf(target) : path.posix.join(path.posix.dirname(file), fileOf(target));
     if (!files.has(resolved)) { where(`${attr} ${value} names no file of the site`); continue; }
