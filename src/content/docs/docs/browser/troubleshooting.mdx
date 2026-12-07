@@ -43,7 +43,10 @@ Streaming services that protect their videos with DRM, such as Netflix and simil
 services, cannot play in this browser. The browser does not install the module they
 need.
 
-{/* TODO(codecs): say whether H.264 and AAC play in the release build */}
+Some videos and sounds also come in formats the browser cannot play: H.264, AAC and
+HEVC. Most sites offer another format as well (VP9, AV1, Opus or MP3, which play), so
+this shows only on sites that use one of those formats alone. The page then shows an
+error in its player, or the video stays black.
 
 ## "Open" and "Save as" dialogs close at once
 
@@ -101,3 +104,8 @@ summary; see [Reporting issues](/docs/browser/reporting-issues/#a-crash).
 Compressing background tabs needs cgroup v2 and zram as the only swap. Without them,
 tabs are only frozen and unloaded. The diagnostics report in **Settings › Advanced ›
 Diagnostics** shows what your system offers.
+
+Video: the browser uses the Chromium engine as CEF distributes it, without the patented
+video and audio formats and without Google's Widevine module for protected video. A
+test of the current build found H.264, AAC and HEVC unsupported; VP9, AV1, Opus and MP3
+supported; and Widevine refused.

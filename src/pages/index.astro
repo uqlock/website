@@ -86,7 +86,7 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
         <p class="lead">Nyzuri runs on Chromium {chromium}, the engine inside Chrome, so web apps, editors and the newest pages work the way they were built to.</p>
         <ul class="engine__list">
           <li><Icon name="browser" /><span>The window, tabs and settings are Nyzuri's own, with nothing of Google's interface.</span></li>
-          <li><Icon name="movie" /><span>One thing it leaves out: protected streaming video, such as Netflix. <a href="#questions">Why</a></span></li>
+          <li><Icon name="movie" /><span>What it leaves out: protected streaming such as Netflix, and some video formats. <a href="#questions">Why</a></span></li>
         </ul>
       </div>
     </div>
@@ -227,7 +227,7 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
         <div class="faq__item"><span class="faq__icon"><Icon name="flask" /></span><div><h3>Is it ready for daily use?</h3><p>Not yet. It is an early test version and can lose data, so keep another browser for anything important.</p></div></div>
         <div class="faq__item"><span class="faq__icon"><Icon name="linux" /></span><div><h3>What computers does it run on?</h3><p>64-bit PCs with an Intel or AMD processor, running Linux. <a href="/download/">What it needs</a></p></div></div>
         <div class="faq__item"><span class="faq__icon"><Icon name="browser" /></span><div><h3>Will my sites work?</h3><p>Sites made for Chrome get the same engine, Chromium {chromium}. The exception is some video: see the next answer.</p></div></div>
-        <div class="faq__item"><span class="faq__icon"><Icon name="movie" /></span><div><h3>Does Netflix work?</h3><p>No. Netflix and other services that protect their video need a component from Google that Nyzuri does not install. Some video that comes only in the H.264 format does not play either.</p></div></div>
+        <div class="faq__item"><span class="faq__icon"><Icon name="movie" /></span><div><h3>Does Netflix work?</h3><p>No. Netflix and other services that protect their video need a component from Google that Nyzuri does not install. Some video that comes only in the H.264, AAC or HEVC formats does not play either; most sites also offer a format that does.</p></div></div>
         <div class="faq__item"><span class="faq__icon"><Icon name="palette" /></span><div><h3>Is it Chrome with another look?</h3><p>No. It shares Chrome's engine, but the window, tabs, settings and prompts are its own.</p></div></div>
         <div class="faq__item"><span class="faq__icon"><Icon name="coin" /></span><div><h3>What does it cost?</h3><p>Nothing. It is free software under GPL-3.0-or-later.</p></div></div>
         <div class="faq__item"><span class="faq__icon"><Icon name="bug" /></span><div><h3>Where do I report a security issue?</h3><p>Privately, through GitHub, as <a href={doc("SECURITY.md")}>SECURITY.md</a> says.</p></div></div>
