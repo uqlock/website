@@ -71,7 +71,7 @@ for (const file of [...files].filter((f) => f.endsWith(".css"))) {
   if (/@import\s+(url\()?["']?https?:/i.test(css)) problems.push(`${file}: imports a remote stylesheet`);
 }
 
-for (const required of ["index.html", "download/index.html", "marketplace/index.html", "developers/index.html", "404.html", "_headers", "robots.txt", "sitemap-index.xml", "data.json"]) {
+for (const required of ["index.html", "download/index.html", "marketplace/index.html", "developers/index.html", "404.html", "_headers", "robots.txt", "sitemap-index.xml", "data.json", "share.jpg"]) {
   if (!files.has(required)) problems.push(`${required} is missing`);
 }
 
