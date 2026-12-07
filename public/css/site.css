@@ -51,7 +51,9 @@
 /* ---- features-2x2 (home #privacy) */
 #privacy .panel { --p-h: 336px; }
 #privacy .shot-corner { --ax: 32px; --ay: 32px; }
-#privacy .notify-fit { --fit-max: 400px; --ax: max(24px, 50% - 200px); --ay: calc(100% - 180px); --ay-sm: calc(100% - 180px); }
+#privacy .notify-fit { --fit-max: 400px; --ax: max(24px, 50% - 200px); --ay: calc(100% - 180px); }
+/* a phone stacks the four cards: shorter panels keep the section within its two screens */
+@media (max-width: 639px) { #privacy .panel { --p-h: 160px; } #privacy .notify-fit { --ay: 24px; } }
 
 /* ---- statement (home #requests), liquid-type */
 #requests .wrap { display: grid; align-content: center; gap: var(--s-6); }
