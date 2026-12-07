@@ -124,7 +124,7 @@ const year = new Date(data.builtAt).getUTCFullYear();
   <slot />
 </main>
 
-<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+<footer class="footer closing footer--statement g2m" id="contact" aria-labelledby="close-h">
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
@@ -151,6 +151,10 @@ const year = new Date(data.builtAt).getUTCFullYear();
     </div>
   </div>
 </footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href={close.href ?? "/download/"}>Download for Linux</a>
+</nav>
 
 <script type="module" is:inline src="/assets/system.js"></script>
 <script type="module" is:inline src="/assets/motion/motion.js"></script>
