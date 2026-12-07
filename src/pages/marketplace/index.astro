@@ -61,6 +61,19 @@ const total = plugins.reduce((n, p) => n + p.downloads, 0);
     </section>
   )}
 
+  <section class="block" id="other" aria-labelledby="other-h">
+    <div class="wrap split">
+      <div>
+        <h2 id="other-h">Other marketplaces</h2>
+        <p class="muted">Anyone can run a marketplace today.</p>
+      </div>
+      <div class="stack">
+        <p><a href="https://github.com/uqlock/marketmaker">marketmaker</a> writes and signs a marketplace's list of plugins. You add one in the browser with its address and its key's fingerprint, and the browser refuses it if the two do not match.</p>
+        <p class="muted">A plugin from another marketplace gets the same checks and the same install card: its package must be signed by its publisher, and the browser pins that key. The browser's maintainers have not reviewed plugins from other marketplaces.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="block" id="publish" aria-labelledby="publish-h">
     <div class="wrap split">
       <div>
@@ -68,8 +81,7 @@ const total = plugins.reduce((n, p) => n + p.downloads, 0);
         <p class="muted">Write it with the devkit, sign it with your own key, and put it in a marketplace.</p>
       </div>
       <div class="stack">
-        <p>Submissions to the official marketplace open later. Until then, anyone can run a marketplace of their own today: <a href="https://github.com/uqlock/marketmaker">marketmaker</a> writes and signs its index, and people add it in the browser with its address and its key's fingerprint.</p>
-        <p class="muted">A plugin from another marketplace gets the same checks and the same install card: its package must be signed by its publisher, and the browser pins that key. The browser's maintainers have not reviewed plugins from other marketplaces.</p>
+        <p>Submissions to the official marketplace open later. Until then, publish in a marketplace of your own.</p>
         <div class="btn-row"><a class="btn" href="/docs/plugins/publish/"><Icon name="book" />How to publish</a><a class="btn btn--ghost" href="/developers/">Developers</a><a class="btn btn--ghost" href={doc("docs/plugins/permissions.md")}>Permissions</a></div>
       </div>
     </div>

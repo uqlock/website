@@ -85,7 +85,7 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
       <div>
         <p class="lead">Nyzuri runs on Chromium {chromium}, the engine inside Chrome, so web apps, editors and the newest pages work the way they were built to.</p>
         <ul class="engine__list">
-          <li><Icon name="browser" /><span>The window, tabs and settings are Nyzuri's own, with nothing of Google's.</span></li>
+          <li><Icon name="browser" /><span>The window, tabs and settings are Nyzuri's own, with nothing of Google's interface.</span></li>
           <li><Icon name="movie" /><span>One thing it leaves out: protected streaming video, such as Netflix. <a href="#questions">Why</a></span></li>
         </ul>
       </div>
@@ -144,7 +144,7 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
           alt="The address bar with =15% of 240 typed after the Calculator chip, and one answer: 36" />
       </figure>
       <div>
-        <p>Plugins come from many authors, and each one is signed by whoever published it.</p>
+        <p>Anyone can write and publish a plugin, and each one is signed by whoever published it.</p>
         <a class="more-link" href="/marketplace/">Browse the marketplace<Icon name="arrow" /></a>
       </div>
     </div>
@@ -178,8 +178,8 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
         <a class="more-link" href={claims}>What is covered, and what is not<Icon name="arrow" /></a>
       </div>
       <div class="vault" aria-hidden="true">
-        <p class="bytes bytes--sharp">{bytes}</p>
-        <p class="bytes bytes--soft">{bytes}</p>
+        <div class="bytes bytes--sharp" data-nosnippet>{bytes}</div>
+        <div class="bytes bytes--soft" data-nosnippet>{bytes}</div>
         <svg class="vault__ring" viewBox="0 0 200 200" focusable="false">
           <path class="r1" d={ring(96)} /><path class="r2" d={ring(84)} /><path class="r3" d={ring(72)} />
         </svg>
@@ -216,7 +216,6 @@ const ring = (r: number) => `M${100 - r} 100A${r} ${r} 0 1 1 ${100 + r} 100A${r}
       <ul class="also__list">
         <li><span class="also__icon"><Icon name="cookie" /></span><span>Cookies from sites other than the one you're on are blocked.</span></li>
         <li><span class="also__icon"><Icon name="unlink" /></span><span>Common tracking tags come off links to other sites.</span></li>
-        <li><span class="also__icon"><Icon name="shield" /></span><span>Known ads and trackers are blocked.</span></li>
       </ul>
       <a class="more-link" href={doc("docs/privacy.md")}>Every privacy default<Icon name="arrow" /></a>
     </div>

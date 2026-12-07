@@ -146,9 +146,9 @@ function evening() {
 function night() {
   const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".night", start: "top 80%", end: "bottom 60%", scrub: 0.8 } });
   tl.fromTo(".vault__ring path", { drawSVG: "0% 25%" }, { drawSVG: "0% 100%", stagger: 0.12, duration: 1 }, 0)
-    .fromTo(".bytes--sharp", { opacity: 0 }, { opacity: 0.55, duration: 0.4 }, 0)
-    .to(".bytes--sharp", { opacity: 0, duration: 0.5 }, 0.7)
-    .fromTo(".bytes--soft", { opacity: 0 }, { opacity: 0.4, duration: 0.5 }, 0.7);
+    .fromTo(".bytes--sharp", { opacity: 0 }, { opacity: 0.35, duration: 0.3 }, 0)
+    .to(".bytes--sharp", { opacity: 0, duration: 0.4 }, 0.45)
+    .fromTo(".bytes--soft", { opacity: 0 }, { opacity: 0.4, duration: 0.5 }, 0.45);
   gsap.fromTo(".night__grid > div:first-child > *", { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.15, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".night", start: "top 60%" } });
 }
 

@@ -56,7 +56,9 @@ code, pre { font-family: var(--mono); font-size: 0.875em; }
 .section-title { font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.05; font-weight: 500; letter-spacing: -0.03em; text-wrap: balance; }
 .lead { font-size: clamp(1.125rem, 1.6vw, 1.3125rem); line-height: 1.5; color: var(--muted); max-width: 34em; text-wrap: pretty; }
 .fine { font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
-.more-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; font-weight: 600; text-decoration: none; }
+.more-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: 0.25em; }
+.more-link .icon { color: var(--blue-deep); }
+.night .more-link .icon { color: var(--blue-ink); }
 .more-link .icon { width: 18px; height: 18px; transition: transform 0.2s; }
 .more-link:hover .icon { transform: translateX(3px); }
 p + p { margin-top: 0.9em; }
@@ -196,7 +198,7 @@ main { position: relative; isolation: isolate; }
 .night__private .icon { width: 24px; height: 24px; color: var(--blue-ink); margin-top: 1px; }
 .vault { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; }
 .bytes { position: absolute; inset: 0; overflow: hidden; font: 500 clamp(0.75rem, 1.1vw, 0.9375rem)/1.9 var(--mono); letter-spacing: 0.08em; color: var(--blue-ink); word-break: break-all; mask-image: radial-gradient(closest-side, #000 40%, transparent 100%); -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%); }
-.bytes--sharp { opacity: 0.55; }
+.bytes--sharp { opacity: 0.35; }
 .bytes--soft { opacity: 0; filter: blur(5px); }
 .vault__ring { position: absolute; inset: 8%; width: 84%; height: 84%; overflow: visible; }
 .vault__ring path { fill: none; stroke-width: 6; stroke-linecap: round; }
@@ -211,7 +213,7 @@ main { position: relative; isolation: isolate; }
 .morning .hero__logo { width: 72px; margin-bottom: 28px; }
 .morning .btn-row { margin-top: 28px; }
 
-.also__list { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
+.also__list { margin-top: 40px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
 .also__list li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: start; padding: 20px 0; border-top: 1px solid var(--line); font-size: 1.125rem; }
 .also__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgb(79 127 217 / 0.12); color: var(--blue-deep); }
 .also__icon .icon { width: 22px; height: 22px; }
