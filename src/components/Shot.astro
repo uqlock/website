@@ -1,7 +1,12 @@
 ---
-// One of the browser's own screenshots (public/img, WebP), at its real size.
+// One of the browser's own screenshots (public/img, WebP), at its real size. A picture
+// 1000px or wider also has a half-width copy (scripts/screenshots.sh) that a phone loads;
+// from 640px the full file is always chosen, so no piece is ever shown enlarged.
 interface Props { name: string; width: number; height: number; alt: string; class?: string; eager?: boolean }
 const { name, width, height, alt, class: cls = "frame__img", eager = false } = Astro.props;
+const half = width >= 1000;
 ---
 <img class={cls} src={`/img/${name}.webp`} width={width} height={height} alt={alt}
+  srcset={half ? `/img/${name}-sm.webp ${Math.floor(width / 2)}w, /img/${name}.webp ${width}w` : undefined}
+  sizes={half ? `(max-width: 639px) 100vw, ${width}px` : undefined}
   loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async" data-source="client" data-subject="Nyzuri Browser's own interface" />

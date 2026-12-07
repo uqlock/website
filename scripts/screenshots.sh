@@ -8,6 +8,10 @@ set -eu
 out="$(dirname "$0")/../public/img"
 crop() { # name, source screenshot, geometry, width
   magick "$SHOTS/$2.png" -crop "$3" +repage -resize "$4x>" -strip -quality 82 "$out/$1.webp"
+  # a picture 1000px or wider also gets a half-width copy, which phones load through srcset
+  if [ "$4" -ge 1000 ]; then
+    magick "$SHOTS/$2.png" -crop "$3" +repage -resize "$(($4 / 2))x>" -strip -quality 82 "$out/$1-sm.webp"
+  fi
 }
 crop hero-browser    hero-light                     1300x1560+0+0      1200
 crop vault           passwords-protect-dark         1400x1000+0+60     1400

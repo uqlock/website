@@ -47,7 +47,13 @@ for (const [file, html] of pages) {
   if (/<style\b/i.test(html)) where("has a <style> element");
   if (/<[^>]+\sstyle=/i.test(html)) where("has an inline style attribute");
   if (/<[^>]+\son[a-z]+=/i.test(html)) where("has an inline event handler");
-  if (/\ssrcset=/i.test(html)) where("has a srcset (not checked here)");
+  for (const [, srcset] of html.matchAll(/\ssrcset="([^"]*)"/gi)) {
+    for (const candidate of srcset.split(",")) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (!url.startsWith("/") || url.startsWith("//")) where(`srcset ${url} is not a file of the site`);
+      else if (!files.has(fileOf(url))) where(`srcset ${url} names no file of the site`);
+    }
+  }
   for (const [, tag, attr, value] of html.matchAll(/<([a-z]+)\b[^>]*?\s(href|src|content)="([^"]*)"/gi)) {
     if (attr === "content") continue;
     if (/^[a-z][a-z0-9+.-]*:/i.test(value)) {
