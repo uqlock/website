@@ -1,5 +1,7 @@
-// How the pages write sizes, counts, dates and plugin capabilities. Pure, tested in
-// test/format.test.mjs.
+// How the pages write sizes, counts, dates, plugin capabilities and publisher keys.
+// Pure, tested in test/format.test.mjs.
+
+import { createHash } from "node:crypto";
 
 /** A byte count as the download list shows it: `209 MB`. */
 export function size(bytes) {
@@ -106,4 +108,60 @@ export function byDownloads(plugins) {
 /** The URL path of a plugin's page: its id, which the index restricts to lowercase letters, digits, dots, hyphens and underscores. */
 export function pluginPath(id) {
   return `/marketplace/${id}/`;
+}
+
+/** RFC 4648 base32 of `bytes`, without padding. */
+function base32(bytes) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let out = "";
+  let buffer = 0;
+  let bits = 0;
+  for (const byte of bytes) {
+    buffer = ((buffer << 8) | byte) & 0xfff;
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      out += alphabet[(buffer >> bits) & 31];
+    }
+  }
+  if (bits > 0) out += alphabet[(buffer << (5 - bits)) & 31];
+  return out;
+}
+
+const grouped = (text) => text.match(/.{1,4}/g).join("-");
+
+/**
+ * A publisher key's fingerprint as the browser shows it (`package::key::Fingerprint` in
+ * uqlock/commons): base32 of the SHA-256 of the key's 32 bytes, in groups of four. The
+ * short form, the first 20 characters, is what the install card shows; the full one has
+ * all 52. `keyHex` is the 64 hex digits the index carries.
+ */
+export function fingerprint(keyHex, { full = false } = {}) {
+  if (!/^[0-9a-f]{64}$/.test(keyHex)) throw new Error(`not a publisher key: ${keyHex}`);
+  const text = base32(createHash("sha256").update(Buffer.from(keyHex, "hex")).digest());
+  return grouped(full ? text : text.slice(0, 20));
+}
+
+/** The URL path of a publisher's page: its key, since the name is only what the package states. */
+export function publisherPath(keyHex) {
+  return `/marketplace/publishers/${keyHex}/`;
+}
+
+/**
+ * The marketplace's publishers, one per key (a name is only what a package states, so
+ * two keys under one name are two publishers): the names their packages state, their
+ * plugins by downloads, and their total downloads. Most downloaded first, then by name.
+ */
+export function publishers(plugins) {
+  const byKey = new Map();
+  for (const plugin of plugins) {
+    const entry = byKey.get(plugin.key) ?? { key: plugin.key, names: [], plugins: [], downloads: 0 };
+    if (!entry.names.includes(plugin.publisher)) entry.names.push(plugin.publisher);
+    entry.plugins.push(plugin);
+    entry.downloads += plugin.downloads;
+    byKey.set(plugin.key, entry);
+  }
+  return [...byKey.values()]
+    .map((p) => ({ ...p, plugins: byDownloads(p.plugins) }))
+    .sort((a, b) => b.downloads - a.downloads || a.names[0].localeCompare(b.names[0]));
 }

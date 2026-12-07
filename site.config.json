@@ -3,5 +3,6 @@
   "browserRepo": "uqlock/browser",
   "registryRepo": "uqlock/registry",
   "registryBase": "https://raw.githubusercontent.com/uqlock/registry/HEAD/",
-  "officialKey": "84a58a1de9ec656d67b3060f669a8ead4007b3576d6decad2aa0578a1db11a5f"
+  "officialKey": "84a58a1de9ec656d67b3060f669a8ead4007b3576d6decad2aa0578a1db11a5f",
+  "uqlockPublisherKey": "8a5a347ef7651afcfc38d2a8453541d844dd554069c79b169afc81cebff6bac1"
 }
