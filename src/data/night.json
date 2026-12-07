@@ -1,0 +1,48 @@
+{
+  "about": "Files of a throwaway profile after the browser exited, and what reading the browser process's /proc files answered while it ran. Captured on 2026-12-07 with the browser at 0f0b5a08 (uqlock/browser main), debug build, on Xvfb: a login saved and protected with a password, a protected container at level \"cookies\" with one cookie set, about twenty tabs open. Sizes in bytes; head is the first 16 bytes as xxd prints them. The capture script is the story variant noted in marketing-shots/scenes.md.",
+  "pid": 998051,
+  "proc": [
+    {
+      "command": "cat /proc/998051/environ",
+      "answer": "cat: /proc/998051/environ: Permission denied"
+    },
+    {
+      "command": "head -c 16 /proc/998051/mem",
+      "answer": "head: cannot open '/proc/998051/mem' for reading: Permission denied"
+    }
+  ],
+  "profile": [
+    {
+      "path": "passwords/6246e729aee71cc083c3d782fb291600.main.logins",
+      "size": 4162,
+      "head": "5641 554c 5453 4c00 0100 6246 e729 aee7",
+      "what": "saved logins"
+    },
+    {
+      "path": "vault/6246e729aee71cc083c3d782fb291600.keyring",
+      "size": 414,
+      "head": "5641 554c 544b 5200 0100 6246 e729 aee7",
+      "what": "the Passwords keyring"
+    },
+    {
+      "path": "session/current",
+      "size": 4170,
+      "head": "4e4c 5345 5353 4600 0100 6246 e729 aee7",
+      "what": "open tabs, kept for the next start"
+    }
+  ],
+  "container": [
+    {
+      "path": "sealed/7dd3474d10c2558c004ccae9aa5efa67.container-1.state",
+      "size": 4162,
+      "head": "5641 554c 5453 4c00 0100 7dd3 474d 10c2",
+      "what": "a protected container's cookies and tabs"
+    },
+    {
+      "path": "vault/7dd3474d10c2558c004ccae9aa5efa67.keyring",
+      "size": 245,
+      "head": "5641 554c 544b 5200 0100 7dd3 474d 10c2",
+      "what": "its own keyring"
+    }
+  ]
+}
