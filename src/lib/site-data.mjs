@@ -15,8 +15,13 @@ let loading;
 function fixture(path) {
   console.warn(`warning: building from the fixture ${path}, not from GitHub`);
   const data = JSON.parse(readFileSync(path, "utf8"));
+  // Images are base64 in the fixture: the icon, and each cover and screenshot file by width.
+  const files = (byWidth) => Object.fromEntries(Object.entries(byWidth).map(([w, b64]) => [w, Buffer.from(b64, "base64")]));
   for (const plugin of data.marketplace?.plugins ?? []) {
     plugin.icon = plugin.icon ? Buffer.from(plugin.icon, "base64") : null;
+    plugin.versions ??= [];
+    plugin.cover = plugin.cover ? { ...plugin.cover, files: files(plugin.cover.files) } : null;
+    plugin.screenshots = (plugin.screenshots ?? []).map((shot) => ({ ...shot, files: files(shot.files) }));
   }
   return data;
 }

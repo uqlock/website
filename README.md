@@ -74,7 +74,8 @@ Astro's telemetry is turned off in every npm script (`ASTRO_TELEMETRY_DISABLED=1
   carry); `npm run check` fails if the two differ, or if a page has an inline script,
   style or event handler.
 - `site.config.json`: the site's address (`siteUrl`, used for canonical links, share
-  tags and the sitemap), the repositories and the marketplace's key.
+  tags and the sitemap), the repositories, the marketplace's key and the plugins the
+  marketplace page features.
 
 ## The marketplace
 
@@ -86,7 +87,19 @@ compiled in), the index names that key, and it has not expired; any other index 
 the build. Each listed package is downloaded from where the browser would fetch it and
 must match the index's size and SHA-256; its manifest gives the plugin's homepage, the
 capabilities it asks for and its icon. Downloads are those of the release assets of
-`registryRepo` named `<id>-<version>.nlplugin`, summed over versions.
+`registryRepo` named `<id>-<version>.nlplugin`, summed over versions; each version's
+publication date is its release's.
+
+Covers and screenshots come from `media.json`, which the marketplace signs with the same
+key over its own domain (`marketmaker media set`). Without it every plugin gets a cover
+made from its icon. With it, entries for another version or package than the listed one
+are left out, and anything else that does not verify stops the build. Each image is
+downloaded from beside its package, at most its signed size, and must match its signed
+size and SHA-256; its first bytes must say the signed type (PNG, JPEG or WebP; never
+SVG), and sharp must decode it, with a pixel limit, to the signed dimensions and one
+frame. The pages serve WebP files the build encodes from it at the widths they draw
+(`/marketplace/<id>/cover-<width>.webp`, `screenshot-<n>-<width>.webp`), never the
+downloaded bytes. Which plugins the page features is `featured` in `site.config.json`.
 
 ## Deploying on Cloudflare Pages
 

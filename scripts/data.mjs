@@ -3,10 +3,12 @@
 // are static and the GitHub API is asked a handful of times per build.
 //
 // The pure functions (`checkIndex`, `packageUrl`, `readPackage`, `countDownloads`,
-// `releaseSummary`) are tested in test/data.test.mjs; `fetchData` does the network I/O
-// around them.
+// `releaseSummary`, `pluginVersions`, `checkMedia`, `mediaUrl`) and the image work
+// (`checkImage`, `generatedCover`) are tested in test/data.test.mjs; `fetchData` does the
+// network I/O around them.
 
 import { createHash, createPublicKey, verify } from "node:crypto";
+import sharp from "sharp";
 
 /** What the marketplace's signature covers before the index's bytes (ADR 0039). */
 const INDEX_DOMAIN = Buffer.from("plugin marketplace index v1\0", "latin1");
@@ -38,21 +40,48 @@ const MANIFEST_PATH = "plugin.json";
 /** The publisher's key and signature after the entries; the index pins the bytes instead. */
 const KEY_AND_SIGNATURE = 32 + 64;
 const PNG_MAGIC = Buffer.from("89504e470d0a1a0a", "hex");
+/** What the marketplace's signature covers before media.json's bytes (`package::media`). */
+const MEDIA_DOMAIN = Buffer.from("plugin marketplace media v1\0", "latin1");
+/** Limits of the media file and its images, as `package::media` checks them. */
+const MAX_MEDIA = 8 * 1024 * 1024;
+const MAX_SCREENSHOTS = 6;
+const MAX_CAPTION = 140;
+const MEDIA_FIELDS = ["format", "key", "serial", "plugins"];
+const MEDIA_ENTRY_FIELDS = ["id", "version", "package_sha256", "cover", "screenshots"];
+const IMAGE_FIELDS = ["type", "width", "height", "size", "sha256"];
+const IMAGE_TYPES = { png: "png", jpeg: "jpg", webp: "webp" };
+/** Each role's byte limit and dimension rule. */
+const ROLES = {
+  cover: {
+    maxBytes: 1024 * 1024,
+    fits: (w, h) => w >= 960 && w <= 3840 && w * 9 === h * 16,
+    rule: "a cover is exactly 16:9, 960 to 3840 pixels wide",
+  },
+  screenshot: {
+    maxBytes: 2 * 1024 * 1024,
+    fits: (w, h) => w >= 640 && w <= 3840 && h >= 360 && h <= 2400 && w >= h && w * 9 <= h * 21,
+    rule: "a screenshot is 640 to 3840 wide, 360 to 2400 high, from square to 21:9",
+  },
+};
+/** The most pixels an image may have (the largest screenshot); sharp refuses larger ones before decoding. */
+const MAX_PIXELS = 3840 * 2400;
+/** Widths the pages draw each image at (cards and thumbnails, then the banner and the gallery). */
+export const IMAGE_WIDTHS = [800, 1600];
 
 /** Fails with `message`: the build stops rather than show a page built on bad data. */
 function refuse(message) {
   throw new Error(`official marketplace index: ${message}`);
 }
 
-function exactFields(object, fields, where) {
+function exactFields(object, fields, where, fail = refuse) {
   if (object === null || typeof object !== "object" || Array.isArray(object)) {
-    refuse(`${where} is not an object`);
+    fail(`${where} is not an object`);
   }
   for (const field of Object.keys(object)) {
-    if (!fields.includes(field)) refuse(`${where} has an unknown field ${JSON.stringify(field)}`);
+    if (!fields.includes(field)) fail(`${where} has an unknown field ${JSON.stringify(field)}`);
   }
   for (const field of fields) {
-    if (!(field in object)) refuse(`${where} lacks ${field}`);
+    if (!(field in object)) fail(`${where} lacks ${field}`);
   }
 }
 
@@ -154,16 +183,36 @@ export function checkIndex(indexBytes, signature, pinnedKeyHex, now) {
  * base's GitHub repository for `github-releases`. Throws for any other base or location.
  */
 export function packageUrl(registryBase, packages, id, version) {
+  return fileUrl(registryBase, packages, id, version, `${id}-${version}.nlplugin`);
+}
+
+/**
+ * Where a file kept beside the package of `id` at `version` is: in `packages/<id>/` of the
+ * tree, or attached to the same release. `file` is a name `packageUrl` or `mediaUrl` made.
+ */
+function fileUrl(registryBase, packages, id, version, file) {
   if (!PLUGIN_ID.test(id) || !VERSION.test(version)) refuse(`${id} ${version} cannot name a package`);
   const name = `${id}-${version}`;
-  if (packages === "tree") return new URL(`packages/${id}/${name}.nlplugin`, registryBase).href;
+  if (packages === "tree") return new URL(`packages/${id}/${file}`, registryBase).href;
   if (packages !== "github-releases") refuse(`packages ${JSON.stringify(packages)} is not known`);
   const base = new URL(registryBase);
   const parts = base.pathname.split("/");
   if (base.protocol !== "https:" || base.host !== "raw.githubusercontent.com" || parts.length !== 5 || parts[4] !== "") {
     refuse(`packages in GitHub releases need a base at https://raw.githubusercontent.com/<owner>/<repo>/<ref>/, not ${registryBase}`);
   }
-  return `https://github.com/${parts[1]}/${parts[2]}/releases/download/${name}/${name}.nlplugin`;
+  return `https://github.com/${parts[1]}/${parts[2]}/releases/download/${name}/${file}`;
+}
+
+/**
+ * Where an image of `id` at `version` is, beside its package (`package::media::media_url`):
+ * `<id>-<version>-cover.<ext>`, or `<id>-<version>-screenshot-<number>.<ext>` counting
+ * from 1. `type` is the signed type: png, jpeg or webp.
+ */
+export function mediaUrl(registryBase, packages, id, version, type, number = null) {
+  const ext = IMAGE_TYPES[type];
+  if (!ext) refuse(`${JSON.stringify(type)} is not an image type`);
+  const name = number === null ? `${id}-${version}-cover.${ext}` : `${id}-${version}-screenshot-${number}.${ext}`;
+  return fileUrl(registryBase, packages, id, version, name);
 }
 
 /** Fails with `message` about plugin `id`'s package: the build stops. */
@@ -264,7 +313,253 @@ export function readPackage(bytes, entry) {
     icon = Buffer.from(file(manifest.icon));
     if (icon.length > MAX_ICON || !icon.subarray(0, 8).equals(PNG_MAGIC)) refusePackage(id, "its icon is not a PNG of at most 256 KiB");
   }
-  return { homepage, capabilities, icon };
+  const contributes = manifest.contributes !== null && typeof manifest.contributes === "object" && !Array.isArray(manifest.contributes)
+    ? manifest.contributes
+    : {};
+  const omnibox = contributes.omnibox;
+  const usage = {
+    keyword: typeof omnibox?.keyword === "string" && /^[a-z0-9-]{1,32}$/.test(omnibox.keyword) ? omnibox.keyword : null,
+    prefix: typeof omnibox?.prefix === "string" && /^[!-~]{1,4}$/.test(omnibox.prefix) ? omnibox.prefix : null,
+    themes: Array.isArray(contributes.themes) ? contributes.themes.length : 0,
+  };
+  return { homepage, capabilities, icon, contributes: Object.keys(contributes).sort(), usage };
+}
+
+/** Fails with `message` about the marketplace's media: the build stops. */
+function refuseMedia(message) {
+  throw new Error(`official marketplace media: ${message}`);
+}
+
+/** Characters a caption may not hold, as `package::text` refuses them in plain text. */
+function isRefusedChar(c) {
+  const n = c.codePointAt(0);
+  return (
+    n < 0x20 || (n >= 0x7f && n <= 0x9f) ||
+    [0x00ad, 0x034f, 0x061c, 0x115f, 0x1160, 0x3164, 0xffa0, 0x180e, 0xfeff].includes(n) ||
+    (n >= 0x200b && n <= 0x200f) || (n >= 0x2028 && n <= 0x202e) || (n >= 0x2060 && n <= 0x2069) ||
+    (n >= 0xfff9 && n <= 0xfffb) || (n >= 0xe0000 && n <= 0xe007f) ||
+    (n >= 0xe000 && n <= 0xf8ff) || n >= 0xf0000 || (n >= 0xfdd0 && n <= 0xfdef) || (n & 0xfffe) === 0xfffe
+  );
+}
+
+function checkCaption(caption, where) {
+  if (typeof caption !== "string") refuseMedia(`${where}'s caption is not text`);
+  const chars = [...caption];
+  if (chars.length < 1 || chars.length > MAX_CAPTION) refuseMedia(`${where}'s caption is not 1 to ${MAX_CAPTION} characters`);
+  const bad = chars.find(isRefusedChar);
+  if (bad) refuseMedia(`${where}'s caption holds U+${bad.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+  if (/^\s|\s$/u.test(caption)) refuseMedia(`${where}'s caption starts or ends with white space`);
+  if (caption.normalize("NFC") !== caption) refuseMedia(`${where}'s caption is not in Unicode Normalization Form C`);
+  return caption;
+}
+
+function pinnedImage(raw, role, where) {
+  const fields = role === "screenshot" ? [...IMAGE_FIELDS, "caption"] : IMAGE_FIELDS;
+  exactFields(raw, fields, where, refuseMedia);
+  if (!(raw.type in IMAGE_TYPES)) refuseMedia(`${where}'s type ${JSON.stringify(raw.type)} is not png, jpeg or webp`);
+  const { maxBytes, fits, rule } = ROLES[role];
+  if (!Number.isInteger(raw.size) || raw.size < 1 || raw.size > maxBytes) refuseMedia(`${where}'s size is not 1 to ${maxBytes} bytes`);
+  if (!Number.isInteger(raw.width) || !Number.isInteger(raw.height) || !fits(raw.width, raw.height)) {
+    refuseMedia(`${where} is ${raw.width} by ${raw.height} pixels; ${rule}`);
+  }
+  if (typeof raw.sha256 !== "string" || !HEX_DIGEST.test(raw.sha256)) refuseMedia(`${where}'s sha256 is not 64 hex digits`);
+  const image = { type: raw.type, width: raw.width, height: raw.height, size: raw.size, sha256: raw.sha256 };
+  if (role === "screenshot") image.caption = checkCaption(raw.caption, where);
+  return image;
+}
+
+/**
+ * The covers and screenshots `media.json` signs for the plugins the checked index lists,
+ * by id, checked as `package::media::open` does: the signature with the pinned key (over
+ * its own domain), the file's key equal to it, and every field. An entry for another
+ * version or package of a plugin than the index lists is stale and left out, as browsers
+ * and marketmaker leave it out; anything malformed or wrongly signed fails the build.
+ */
+export function checkMedia(mediaBytes, signature, pinnedKeyHex, plugins) {
+  if (mediaBytes.length > MAX_MEDIA) refuseMedia(`larger than ${MAX_MEDIA} bytes`);
+  if (signature.length !== 64) refuseMedia(`the signature is ${signature.length} bytes, not 64`);
+  const key = createPublicKey({
+    key: Buffer.concat([ED25519_SPKI_PREFIX, Buffer.from(pinnedKeyHex, "hex")]),
+    format: "der",
+    type: "spki",
+  });
+  if (!verify(null, Buffer.concat([MEDIA_DOMAIN, mediaBytes]), key, signature)) {
+    refuseMedia("the signature does not verify with the pinned key");
+  }
+  let media;
+  try {
+    media = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(mediaBytes));
+  } catch (e) {
+    refuseMedia(`not UTF-8 JSON: ${e.message}`);
+  }
+  if (media === null || typeof media !== "object" || media.format !== 1) refuseMedia(`format ${JSON.stringify(media?.format)} is not 1`);
+  const optional = (object, fields, where) => {
+    // cover and screenshots may be left out; nothing may be null
+    if (object === null || typeof object !== "object" || Array.isArray(object)) refuseMedia(`${where} is not an object`);
+    exactFields({ cover: undefined, screenshots: undefined, ...object }, fields, where, refuseMedia);
+    for (const [field, value] of Object.entries(object)) if (value === null) refuseMedia(`${where}'s ${field} is null`);
+  };
+  exactFields(media, MEDIA_FIELDS, "the media file", refuseMedia);
+  if (media.key !== pinnedKeyHex) refuseMedia("its key is not the pinned key");
+  if (!Number.isInteger(media.serial) || media.serial < 1 || media.serial > MAX_SERIAL) refuseMedia("serial is not a positive integer");
+  if (!Array.isArray(media.plugins) || media.plugins.length > MAX_PLUGINS) refuseMedia(`plugins is not a list of at most ${MAX_PLUGINS}`);
+  const listed = new Map(plugins.map((p) => [p.id, p]));
+  const ids = new Set();
+  const out = new Map();
+  media.plugins.forEach((entry, i) => {
+    const where = `plugins[${i}]`;
+    optional(entry, MEDIA_ENTRY_FIELDS, where);
+    if (typeof entry.id !== "string" || !PLUGIN_ID.test(entry.id)) refuseMedia(`${where}'s id is not a plugin id`);
+    if (ids.has(entry.id)) refuseMedia(`${entry.id} is listed twice`);
+    ids.add(entry.id);
+    if (typeof entry.version !== "string" || !VERSION.test(entry.version)) refuseMedia(`${entry.id}'s version is not a version`);
+    if (typeof entry.package_sha256 !== "string" || !HEX_DIGEST.test(entry.package_sha256)) refuseMedia(`${entry.id}'s package_sha256 is not 64 hex digits`);
+    const cover = entry.cover === undefined ? null : pinnedImage(entry.cover, "cover", `${entry.id}'s cover`);
+    const shots = entry.screenshots ?? [];
+    if (!Array.isArray(shots) || shots.length > MAX_SCREENSHOTS) refuseMedia(`${entry.id}'s screenshots are not a list of at most ${MAX_SCREENSHOTS}`);
+    const screenshots = shots.map((shot, n) => pinnedImage(shot, "screenshot", `${entry.id}'s screenshot ${n + 1}`));
+    if (!cover && screenshots.length === 0) refuseMedia(`${entry.id} has neither a cover nor a screenshot`);
+    const plugin = listed.get(entry.id);
+    if (plugin && plugin.version === entry.version && plugin.sha256 === entry.package_sha256) {
+      out.set(entry.id, { cover, screenshots });
+    }
+  });
+  return out;
+}
+
+/** The type an image's first bytes say it is, or null. */
+function sniff(bytes) {
+  if (bytes.subarray(0, 8).equals(PNG_MAGIC)) return "png";
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpeg";
+  if (bytes.length >= 12 && bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+
+/** Whether a PNG has an animation control chunk (APNG), which sharp would read as one frame. */
+function isAnimatedPng(bytes) {
+  for (let at = 8; at + 8 <= bytes.length; ) {
+    const length = bytes.readUInt32BE(at);
+    const kind = bytes.toString("latin1", at + 4, at + 8);
+    if (kind === "acTL") return true;
+    if (kind === "IDAT" || kind === "IEND") return false;
+    at += 12 + length;
+  }
+  return false;
+}
+
+/**
+ * An image downloaded for `pinned` (what media.json signs), checked as hostile input and
+ * re-encoded: the exact size and SHA-256, the type its bytes say equal to the signed one,
+ * then decoded by sharp with a pixel limit, its decoded dimensions equal to the signed
+ * ones, one frame only. Returns WebP files at `IMAGE_WIDTHS` (never wider than the image),
+ * by width, so the pages serve files the site made rather than the downloaded bytes.
+ * Throws with the reason otherwise.
+ */
+export async function checkImage(bytes, pinned, where) {
+  if (bytes.length !== pinned.size) refuseMedia(`${where} is ${bytes.length} bytes, media.json signs ${pinned.size}`);
+  if (createHash("sha256").update(bytes).digest("hex") !== pinned.sha256) refuseMedia(`${where}'s SHA-256 is not the signed one`);
+  const type = sniff(bytes);
+  if (type !== pinned.type) refuseMedia(`${where} is ${type ? `a ${type}` : "not a PNG, JPEG or WebP"}, media.json signs a ${pinned.type}`);
+  if (type === "png" && isAnimatedPng(bytes)) refuseMedia(`${where} is animated`);
+  let meta;
+  try {
+    meta = await sharp(bytes, { limitInputPixels: MAX_PIXELS, failOn: "error", pages: -1 }).metadata();
+  } catch (e) {
+    refuseMedia(`${where} does not decode: ${e.message}`);
+  }
+  if (meta.format !== type) refuseMedia(`${where} decodes as ${meta.format}, not ${type}`);
+  if ((meta.pages ?? 1) > 1) refuseMedia(`${where} is animated`);
+  const height = meta.pageHeight ?? meta.height;
+  if (meta.width !== pinned.width || height !== pinned.height) {
+    refuseMedia(`${where} is ${meta.width} by ${height} pixels, media.json signs ${pinned.width} by ${pinned.height}`);
+  }
+  // The header decodes without the pixels; a broken body shows only now.
+  try {
+    return await encode(bytes, pinned.width);
+  } catch (e) {
+    refuseMedia(`${where} does not decode: ${e.message}`);
+  }
+}
+
+/** WebP files of an image at each of `IMAGE_WIDTHS` up to its own width, by width. */
+async function encode(bytes, width) {
+  const files = {};
+  for (const w of IMAGE_WIDTHS) {
+    const target = Math.min(w, width);
+    if (Object.keys(files).some((k) => Number(k) === target)) continue;
+    files[target] = await sharp(bytes, { limitInputPixels: MAX_PIXELS, failOn: "error" })
+      .resize({ width: target })
+      .webp({ quality: 86, effort: 5 })
+      .toBuffer();
+  }
+  return files;
+}
+
+/**
+ * The colour an icon is mostly painted in: the mean of its opaque, saturated pixels (so
+ * neither transparent corners nor white or grey details pull it towards grey), or its
+ * opaque pixels' mean when none is saturated, or the brand's blue for an icon with no opaque pixel.
+ */
+async function iconColour(icon) {
+  const { data } = await sharp(icon, { limitInputPixels: 4096 * 4096 }).resize(64, 64, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const sums = { vivid: [0, 0, 0, 0], opaque: [0, 0, 0, 0] };
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 200) continue;
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    const max = Math.max(r, g, b);
+    const kinds = max > 0 && (max - Math.min(r, g, b)) / max > 0.35 ? ["vivid", "opaque"] : ["opaque"];
+    for (const kind of kinds) {
+      sums[kind][0] += r;
+      sums[kind][1] += g;
+      sums[kind][2] += b;
+      sums[kind][3]++;
+    }
+  }
+  const [r, g, b, n] = sums.vivid[3] > 0 ? sums.vivid : sums.opaque;
+  return n > 0 ? { r: r / n, g: g / n, b: b / n } : { r: 0x4f, g: 0x7f, b: 0xd9 };
+}
+
+/**
+ * A cover for a plugin that has none, made from its icon (already checked by
+ * `readPackage`): the icon on a light field tinted with its own colour, 16:9, as WebP
+ * files by width. Nothing in it is drawn but the icon.
+ */
+export async function generatedCover(icon) {
+  const dominant = await iconColour(icon);
+  const mix = (c, ground, t) => Math.round(c * t + ground * (1 - t));
+  const tint = [mix(dominant.r, 0xf6, 0.16), mix(dominant.g, 0xf5, 0.16), mix(dominant.b, 0xf2, 0.16)];
+  const ring = [mix(dominant.r, 0xf6, 0.26), mix(dominant.g, 0xf5, 0.26), mix(dominant.b, 0xf2, 0.26)];
+  const [w, h, size] = [1600, 900, 300];
+  const field = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+      `<rect width="${w}" height="${h}" fill="rgb(${tint})"/>` +
+      `<circle cx="${w / 2}" cy="${h / 2}" r="330" fill="rgb(${ring})"/>` +
+      `<circle cx="${w / 2}" cy="${h / 2}" r="520" fill="none" stroke="rgb(${ring})" stroke-width="2"/>` +
+      `</svg>`,
+  );
+  const mark = await sharp(icon, { limitInputPixels: 4096 * 4096 }).resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const png = await sharp(field)
+    .composite([{ input: mark, left: (w - size) / 2, top: (h - size) / 2 }])
+    .png()
+    .toBuffer();
+  return encode(png, w);
+}
+
+/**
+ * The versions of `id` released in a GitHub-releases marketplace, newest first: the
+ * releases tagged `<id>-<version>` (drafts left out), each with its publication time and
+ * its package's downloads.
+ */
+export function pluginVersions(releases, id) {
+  const versions = [];
+  for (const release of releases) {
+    if (release.draft || !release.tag_name.startsWith(`${id}-`)) continue;
+    const version = release.tag_name.slice(id.length + 1);
+    if (!VERSION.test(version)) continue;
+    const asset = (release.assets ?? []).find((a) => a.name === `${id}-${version}.nlplugin`);
+    versions.push({ version, published: release.published_at, downloads: asset?.download_count ?? 0 });
+  }
+  return versions.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
 }
 
 /**
@@ -306,6 +601,28 @@ export function releaseSummary(releases) {
       })),
     }))
     .sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+}
+
+/**
+ * GET `url` and read at most `max` bytes of it: the bytes, or null for 404; throws on
+ * any other failure, and as soon as more than `max` bytes arrive.
+ */
+async function getBytes(url, max) {
+  const response = await get(url);
+  if (response === null) return null;
+  const declared = Number(response.headers.get("content-length"));
+  if (declared > max) throw new Error(`GET ${url}: ${declared} bytes, more than ${max}`);
+  const parts = [];
+  let total = 0;
+  for await (const part of response.body) {
+    total += part.length;
+    if (total > max) {
+      await response.body.cancel?.().catch(() => {});
+      throw new Error(`GET ${url}: more than ${max} bytes`);
+    }
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
 }
 
 /** GET `url`: the response, or null for 404; throws on any other failure. */
@@ -357,13 +674,37 @@ export async function fetchData(config, { token, now = Date.now() } = {}) {
   );
   const registryReleases = (await releasesOf(config.registryRepo, token)) ?? [];
   const counts = countDownloads(registryReleases, checked.plugins.map((p) => p.id));
+  // media.json is optional: without it every plugin gets a cover made from its icon.
+  const mediaBytes = await getBytes(`${config.registryBase}media.json`, MAX_MEDIA);
+  let media = new Map();
+  if (mediaBytes !== null) {
+    const mediaSignature = await getBytes(`${config.registryBase}media.json.sig`, 64);
+    if (mediaSignature === null) throw new Error("the official marketplace has media.json but no media.json.sig");
+    media = checkMedia(mediaBytes, mediaSignature, config.officialKey, checked.plugins);
+  }
   const plugins = [];
   for (const p of checked.plugins) {
     const url = packageUrl(config.registryBase, checked.packages, p.id, p.version);
     const response = await get(url);
     if (response === null) throw new Error(`plugin package ${p.id}: ${url} is not there (404)`);
     const pkg = readPackage(Buffer.from(await response.arrayBuffer()), p);
-    plugins.push({ ...p, ...pkg, package: url, downloads: counts.get(p.id) });
+    const signed = media.get(p.id) ?? { cover: null, screenshots: [] };
+    const download = async (image, number) => {
+      const where = number === null ? `${p.id}'s cover` : `${p.id}'s screenshot ${number}`;
+      const imageUrl = mediaUrl(config.registryBase, checked.packages, p.id, p.version, image.type, number);
+      const bytes = await getBytes(imageUrl, image.size);
+      if (bytes === null) refuseMedia(`${where}: ${imageUrl} is not there (404)`);
+      return checkImage(bytes, image, where);
+    };
+    const cover = signed.cover
+      ? { generated: false, files: await download(signed.cover, null) }
+      : pkg.icon ? { generated: true, files: await generatedCover(pkg.icon) } : null;
+    const screenshots = [];
+    for (const [n, shot] of signed.screenshots.entries()) {
+      screenshots.push({ caption: shot.caption, width: shot.width, height: shot.height, files: await download(shot, n + 1) });
+    }
+    const versions = checked.packages === "github-releases" ? pluginVersions(registryReleases, p.id) : [];
+    plugins.push({ ...p, ...pkg, package: url, downloads: counts.get(p.id), versions, cover, screenshots });
   }
   data.marketplace = {
     name: checked.name,

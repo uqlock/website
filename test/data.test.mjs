@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
-import { checkIndex, countDownloads, packageUrl, readPackage, releaseSummary } from "../scripts/data.mjs";
+import sharp from "sharp";
+import { checkImage, checkIndex, checkMedia, countDownloads, generatedCover, mediaUrl, packageUrl, pluginVersions, readPackage, releaseSummary } from "../scripts/data.mjs";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -211,7 +212,23 @@ test("a listed package gives its homepage, capabilities and icon", () => {
 
 test("a theme-only package asks for no capability and may have no homepage", () => {
   const bytes = container([["plugin.json", manifest({ capabilities: undefined, homepage: undefined, icon: undefined })]]);
-  assert.deepEqual(readPackage(bytes, listed(bytes)), { homepage: null, capabilities: { required: [], optional: [] }, icon: null });
+  assert.deepEqual(readPackage(bytes, listed(bytes)), {
+    homepage: null,
+    capabilities: { required: [], optional: [] },
+    icon: null,
+    contributes: [],
+    usage: { keyword: null, prefix: null, themes: 0 },
+  });
+});
+
+test("a package says what it adds and how it is used, and malformed usage is left out", () => {
+  const contributes = { omnibox: { keyword: "calc", prefix: "=" }, settings: { schema: "s.json", version: 1 }, themes: [{ id: "a", file: "a.json" }, { id: "b", file: "b.json" }] };
+  const bytes = container([["plugin.json", manifest({ contributes })], ["icon.png", PNG]]);
+  const pkg = readPackage(bytes, listed(bytes));
+  assert.deepEqual(pkg.contributes, ["omnibox", "settings", "themes"]);
+  assert.deepEqual(pkg.usage, { keyword: "calc", prefix: "=", themes: 2 });
+  const odd = container([["plugin.json", manifest({ contributes: { omnibox: { keyword: "<b>Calc</b>", prefix: "<script>" } } })], ["icon.png", PNG]]);
+  assert.deepEqual(readPackage(odd, listed(odd)).usage, { keyword: null, prefix: null, themes: 0 });
 });
 
 test("a package that is not exactly the listed file is refused", () => {
@@ -276,4 +293,194 @@ test("releases are listed newest first, without drafts", () => {
     { tag_name: "v3", name: "Draft", html_url: "u3", prerelease: false, draft: true, published_at: null, assets: [] },
   ]);
   assert.deepEqual(summary.map((r) => [r.tag, r.name]), [["v2", "Two"], ["v1", "v1"]]);
+});
+
+const MEDIA_DOMAIN = Buffer.from("plugin marketplace media v1\0", "latin1");
+const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+function signedMedia(media, privateKey) {
+  const bytes = Buffer.from(JSON.stringify(media));
+  return { bytes, signature: sign(null, Buffer.concat([MEDIA_DOMAIN, bytes]), privateKey) };
+}
+
+/** An image of `width` by `height` as `type` encodes it. */
+function image(width, height, type, colour = "#4f7fd9") {
+  const img = sharp({ create: { width, height, channels: 3, background: colour } });
+  return (type === "jpeg" ? img.jpeg() : type === "webp" ? img.webp() : img.png()).toBuffer();
+}
+
+async function pinned(bytes, extra = {}) {
+  const meta = await sharp(bytes).metadata();
+  return { type: meta.format, width: meta.width, height: meta.height, size: bytes.length, sha256: sha(bytes), ...extra };
+}
+
+const PLUGIN = { id: "com.uqlock.bangs", version: "0.2.0", sha256: "cd".repeat(32) };
+const COVER = { type: "webp", width: 1600, height: 900, size: 2000, sha256: "11".repeat(32) };
+const SHOT = { type: "png", width: 1440, height: 900, size: 3000, sha256: "22".repeat(32), caption: "!w berlin in the address bar" };
+
+function mediaFile(key, overrides = {}, entry = {}) {
+  return {
+    format: 1,
+    key,
+    serial: 1,
+    plugins: [{ id: PLUGIN.id, version: PLUGIN.version, package_sha256: PLUGIN.sha256, cover: COVER, screenshots: [SHOT], ...entry }],
+    ...overrides,
+  };
+}
+
+test("signed media are read for the package the index lists", () => {
+  const { hex, privateKey } = keyPair();
+  const { bytes, signature } = signedMedia(mediaFile(hex), privateKey);
+  const media = checkMedia(bytes, signature, hex, [PLUGIN]);
+  assert.deepEqual(media.get(PLUGIN.id), { cover: COVER, screenshots: [SHOT] });
+  // Covers and screenshots are each optional, not both.
+  const onlyShots = signedMedia(mediaFile(hex, {}, { cover: undefined }), privateKey);
+  assert.equal(checkMedia(onlyShots.bytes, onlyShots.signature, hex, [PLUGIN]).get(PLUGIN.id).cover, null);
+});
+
+test("media of another version or package than the listed one are left out, not fatal", () => {
+  const { hex, privateKey } = keyPair();
+  for (const listedAs of [{ ...PLUGIN, version: "0.3.0" }, { ...PLUGIN, sha256: "ef".repeat(32) }, { ...PLUGIN, id: "com.uqlock.calculator" }]) {
+    const { bytes, signature } = signedMedia(mediaFile(hex), privateKey);
+    assert.equal(checkMedia(bytes, signature, hex, [listedAs]).size, 0);
+  }
+});
+
+test("media signed by another key, over the index's domain, or changed are refused", () => {
+  const pinnedKey = keyPair();
+  const other = keyPair();
+  const byOther = signedMedia(mediaFile(other.hex), other.privateKey);
+  assert.throws(() => checkMedia(byOther.bytes, byOther.signature, pinnedKey.hex, [PLUGIN]), /does not verify/);
+  const naming = signedMedia(mediaFile(other.hex), pinnedKey.privateKey);
+  assert.throws(() => checkMedia(naming.bytes, naming.signature, pinnedKey.hex, [PLUGIN]), /not the pinned key/);
+  // A signature made for an index does not sign media.
+  const bytes = Buffer.from(JSON.stringify(mediaFile(pinnedKey.hex)));
+  const asIndex = sign(null, Buffer.concat([Buffer.from("plugin marketplace index v1\0", "latin1"), bytes]), pinnedKey.privateKey);
+  assert.throws(() => checkMedia(bytes, asIndex, pinnedKey.hex, [PLUGIN]), /does not verify/);
+  const good = signedMedia(mediaFile(pinnedKey.hex), pinnedKey.privateKey);
+  const changed = Buffer.from(good.bytes);
+  changed[changed.length - 3] ^= 1;
+  assert.throws(() => checkMedia(changed, good.signature, pinnedKey.hex, [PLUGIN]), /does not verify/);
+});
+
+test("unknown, missing, null and out-of-limit media fields are refused", () => {
+  const { hex, privateKey } = keyPair();
+  const cases = [
+    [mediaFile(hex, { format: 2 }), /format 2/],
+    [mediaFile(hex, { extra: true }), /unknown field "extra"/],
+    [mediaFile(hex, {}, { rating: 5 }), /unknown field "rating"/],
+    [mediaFile(hex, {}, { cover: null }), /cover is null/],
+    [mediaFile(hex, {}, { cover: undefined, screenshots: [] }), /neither a cover nor a screenshot/],
+    [mediaFile(hex, {}, { cover: { ...COVER, caption: "x" } }), /unknown field "caption"/],
+    [mediaFile(hex, {}, { cover: { ...COVER, type: "svg" } }), /not png, jpeg or webp/],
+    [mediaFile(hex, {}, { cover: { ...COVER, type: "gif" } }), /not png, jpeg or webp/],
+    [mediaFile(hex, {}, { cover: { ...COVER, height: 1000 } }), /16:9/],
+    [mediaFile(hex, {}, { cover: { ...COVER, width: 640, height: 360 } }), /16:9/],
+    [mediaFile(hex, {}, { cover: { ...COVER, size: 1024 * 1024 + 1 } }), /size is not 1 to 1048576/],
+    [mediaFile(hex, {}, { cover: { ...COVER, sha256: "AB".repeat(32) } }), /sha256/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, width: 900, height: 1440 }] }), /from square to 21:9/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, size: 2 * 1024 * 1024 + 1 }] }), /size is not 1 to 2097152/],
+    [mediaFile(hex, {}, { screenshots: Array(7).fill(SHOT) }), /at most 6/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: undefined }] }), /lacks caption/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: "" }] }), /1 to 140 characters/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: "x".repeat(141) }] }), /1 to 140 characters/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: "Bidi \u202egnp.exe" }] }), /U\+202E/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: "a\nb" }] }), /U\+000A/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: " padded" }] }), /white space/],
+    [mediaFile(hex, {}, { screenshots: [{ ...SHOT, caption: "Cafe\u0301" }] }), /Normalization Form C/],
+    [mediaFile(hex, {}, { id: "../../etc" }), /not a plugin id/],
+    [mediaFile(hex, {}, { version: "0.2.0/../x" }), /not a version/],
+    [{ ...mediaFile(hex), plugins: [mediaFile(hex).plugins[0], mediaFile(hex).plugins[0]] }, /listed twice/],
+  ];
+  for (const [media, reason] of cases) {
+    const { bytes, signature } = signedMedia(media, privateKey);
+    assert.throws(() => checkMedia(bytes, signature, hex, [PLUGIN]), reason, JSON.stringify(media).slice(0, 200));
+  }
+});
+
+test("an image's address is derived beside its package", () => {
+  const base = "https://raw.githubusercontent.com/uqlock/registry/HEAD/";
+  assert.equal(
+    mediaUrl(base, "github-releases", "com.uqlock.bangs", "0.2.0", "webp"),
+    "https://github.com/uqlock/registry/releases/download/com.uqlock.bangs-0.2.0/com.uqlock.bangs-0.2.0-cover.webp",
+  );
+  assert.equal(
+    mediaUrl(base, "tree", "com.uqlock.bangs", "0.2.0", "jpeg", 2),
+    "https://raw.githubusercontent.com/uqlock/registry/HEAD/packages/com.uqlock.bangs/com.uqlock.bangs-0.2.0-screenshot-2.jpg",
+  );
+  assert.throws(() => mediaUrl(base, "tree", "com.uqlock.bangs", "0.2.0", "svg"), /not an image type/);
+});
+
+test("a downloaded image that is the signed one is re-encoded as WebP at the pages' widths", async () => {
+  for (const type of ["png", "jpeg", "webp"]) {
+    const bytes = await image(1920, 1080, type);
+    const files = await checkImage(bytes, await pinned(bytes), "cover");
+    assert.deepEqual(Object.keys(files), ["800", "1600"]);
+    for (const [width, file] of Object.entries(files)) {
+      const meta = await sharp(file).metadata();
+      assert.deepEqual([meta.format, meta.width, meta.height], ["webp", Number(width), (Number(width) * 9) / 16]);
+    }
+  }
+  // Never wider than the image itself.
+  const small = await image(700, 400, "png");
+  assert.deepEqual(Object.keys(await checkImage(small, await pinned(small), "shot")), ["700"]);
+});
+
+test("a downloaded image that is not exactly the signed one is refused", async () => {
+  const bytes = await image(1600, 900, "png");
+  const pin = await pinned(bytes);
+  await assert.rejects(checkImage(Buffer.concat([bytes, Buffer.from([0])]), pin, "cover"), /bytes, media.json signs/);
+  const changed = Buffer.from(bytes);
+  changed[40] ^= 1;
+  await assert.rejects(checkImage(changed, pin, "cover"), /SHA-256/);
+  // Signed as another type or other dimensions than its bytes are.
+  await assert.rejects(checkImage(bytes, { ...pin, type: "webp" }, "cover"), /is a png, media.json signs a webp/);
+  await assert.rejects(checkImage(bytes, { ...pin, width: 1920, height: 1080 }, "cover"), /1600 by 900 pixels, media.json signs 1920 by 1080/);
+});
+
+test("SVG, animation and broken image data are refused even when signed", async () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><script>alert(1)</script></svg>');
+  await assert.rejects(checkImage(svg, { type: "png", width: 1600, height: 900, size: svg.length, sha256: sha(svg) }, "cover"), /not a PNG, JPEG or WebP/);
+
+  const frame = (c) => image(640, 360, "png", c);
+  const animated = await sharp([await frame("#ff0000"), await frame("#0000ff")], { join: { animated: true } }).webp().toBuffer();
+  await assert.rejects(checkImage(animated, { type: "webp", width: 640, height: 360, size: animated.length, sha256: sha(animated) }, "shot"), /animated/);
+
+  // An APNG: an acTL chunk before the image data.
+  const png = await frame("#00ff00");
+  const actl = Buffer.concat([Buffer.from([0, 0, 0, 8]), Buffer.from("acTL"), Buffer.from([0, 0, 0, 2, 0, 0, 0, 0]), Buffer.alloc(4)]);
+  const apng = Buffer.concat([png.subarray(0, 33), actl, png.subarray(33)]);
+  await assert.rejects(checkImage(apng, { type: "png", width: 640, height: 360, size: apng.length, sha256: sha(apng) }, "shot"), /animated/);
+
+  // The right header and a body cut short.
+  const cut = (await image(1600, 900, "png", "#123456")).subarray(0, 120);
+  await assert.rejects(checkImage(cut, { type: "png", width: 1600, height: 900, size: cut.length, sha256: sha(cut) }, "cover"), /does not decode/);
+});
+
+test("a plugin without a cover gets one made from its icon, 16:9", async () => {
+  const icon = await sharp({ create: { width: 256, height: 256, channels: 4, background: { r: 63, g: 102, b: 174, alpha: 1 } } }).png().toBuffer();
+  const files = await generatedCover(icon);
+  assert.deepEqual(Object.keys(files), ["800", "1600"]);
+  const meta = await sharp(files["1600"]).metadata();
+  assert.deepEqual([meta.format, meta.width, meta.height], ["webp", 1600, 900]);
+});
+
+test("a plugin's versions come from its releases, newest first, without drafts or other plugins", () => {
+  const release = (tag, published, downloads, draft = false) => ({
+    tag_name: tag,
+    draft,
+    published_at: published,
+    assets: [{ name: `${tag}.nlplugin`, download_count: downloads }, { name: `${tag}-cover.webp`, download_count: 900 }],
+  });
+  const releases = [
+    release("com.uqlock.bangs-0.1.0", "2026-12-01T00:00:00Z", 4),
+    release("com.uqlock.bangs-0.2.0", "2026-12-07T00:00:00Z", 45),
+    release("com.uqlock.bangs-0.3.0", "2026-12-08T00:00:00Z", 0, true),
+    release("com.uqlock.bangs-extra-1.0.0", "2026-12-08T00:00:00Z", 9),
+    release("com.uqlock.calculator-0.2.0", "2026-12-07T00:00:00Z", 44),
+  ];
+  assert.deepEqual(pluginVersions(releases, "com.uqlock.bangs"), [
+    { version: "0.2.0", published: "2026-12-07T00:00:00Z", downloads: 45 },
+    { version: "0.1.0", published: "2026-12-01T00:00:00Z", downloads: 4 },
+  ]);
 });
