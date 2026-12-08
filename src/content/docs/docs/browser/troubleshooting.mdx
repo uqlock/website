@@ -39,9 +39,18 @@ kept in the profile's `backups/broken/` folder.
 
 ## A video will not play
 
-Streaming services that protect their videos with DRM, such as Netflix and similar
-services, cannot play in this browser. The browser does not install the module they
-need.
+Streaming services that protect their videos with DRM, such as Netflix, need a module
+from Google. The browser does not download it unless you allow downloads from Google:
+
+1. Turn on **Download components from Google** in the privacy settings.
+2. Restart the browser and leave it open for a minute or two while it downloads.
+3. Restart it again.
+
+This also downloads about twenty other components from Google, and the browser then
+checks Google's servers for updates every few hours. Google sometimes answers with "no
+update" when it is busy; the download is then tried again at the next check. Even with
+the module, a service plays only if it sends video in a format the browser can play (see
+below).
 
 Some videos and sounds also come in formats the browser cannot play: H.264, AAC and
 HEVC. Most sites offer another format as well (VP9, AV1, Opus or MP3, which play), so
@@ -106,6 +115,7 @@ tabs are only frozen and unloaded. The diagnostics report in **Settings › Adva
 Diagnostics** shows what your system offers.
 
 Video: the browser uses the Chromium engine as CEF distributes it, without the patented
-video and audio formats and without Google's Widevine module for protected video. A
-test of the current build found H.264, AAC and HEVC unsupported; VP9, AV1, Opus and MP3
-supported; and Widevine refused.
+video and audio formats. A test of the current build found H.264, AAC and HEVC
+unsupported, and VP9, AV1, Opus and MP3 supported. Widevine is refused until component
+downloads are on; after the two restarts, a Widevine test stream in VP9 and Opus played,
+and one in H.264 did not. No commercial service was tested.
