@@ -1,25 +1,40 @@
 ---
-// A plugin in a list: its icon, name and description, who published it (the name its
-// package states, the key's fingerprint as the browser shows it), version and downloads.
-// "Published by uqLock" is decided by the publisher key, never by the stated name.
+// A plugin in a grid: its cover, icon, name and publisher, the description cut to three
+// lines, and what the marketplace knows for certain: downloads, when the listed version
+// was published, and the most it may ask for. "Published by uqLock" is decided by the
+// publisher key, never by the stated name. The data-* attributes are what the
+// marketplace's filters (src/scripts/market.ts) sort and filter by.
+import Cover from "./Cover.astro";
 import PluginIcon from "./PluginIcon.astro";
 import Icon from "./Icon.astro";
-import { counted, fingerprint, pluginPath, publisherPath } from "../lib/format.mjs";
+import { count, shortDay, categories, level, updated, released, pluginPath, publisherPath, LEVELS } from "../lib/format.mjs";
 import config from "../../site.config.json";
 
-interface Props { plugin: { id: string; name: string; description: string; publisher: string; key: string; version: string; downloads: number; icon: unknown } }
+interface Props { plugin: any }
 const { plugin } = Astro.props;
 const official = plugin.key === config.uqlockPublisherKey;
+const when = updated(plugin);
+const lvl = level(plugin);
+const time = (iso: string | null) => (iso ? String(Date.parse(iso)) : "0");
 ---
-<article class="pcard">
-  <div class="pcard__top">
-    <PluginIcon plugin={plugin} />
-    <div>
-      <h3><a href={pluginPath(plugin.id)}>{plugin.name}</a></h3>
-      {official ? <span class="badge"><Icon name="seal" />Published by uqLock</span> : <span class="badge badge--plain">Third-party publisher</span>}
+<li class="pcard"
+  data-search={`${plugin.name} ${plugin.description} ${plugin.publisher} ${plugin.id}`.toLowerCase()}
+  data-categories={categories(plugin).join("|")} data-level={String(LEVELS.indexOf(lvl))} data-publisher={plugin.key}
+  data-downloads={String(plugin.downloads)} data-updated={time(when)} data-released={time(released(plugin))} data-name={plugin.name.toLowerCase()}>
+  <div class="pcard__cover"><Cover plugin={plugin} sizes="(max-width: 699px) 92vw, (max-width: 1279px) 44vw, 300px" /></div>
+  <div class="pcard__body">
+    <div class="pcard__title">
+      <PluginIcon plugin={plugin} size={44} />
+      <div>
+        <h3><a href={pluginPath(plugin.id)}>{plugin.name}</a></h3>
+        <p class="pcard__by">by <a href={publisherPath(plugin.key)}>{plugin.publisher}</a>{official && <Icon name="seal" label="Published by uqLock" />}</p>
+      </div>
     </div>
+    <p class="pcard__desc">{plugin.description}</p>
+    <ul class="pcard__meta">
+      <li title="Downloads of every version from the marketplace"><Icon name="download" />{count(plugin.downloads)}</li>
+      {when ? <li title="When this version was published"><Icon name="calendar" />{shortDay(when)}</li> : <li>Version {plugin.version}</li>}
+      <li class={`lvl lvl--${lvl.toLowerCase()}`} title="The most it may ask for">{lvl === "None" ? "Asks for nothing" : `Up to ${lvl}`}</li>
+    </ul>
   </div>
-  <p class="pcard__desc">{plugin.description}</p>
-  <p class="pcard__by"><Icon name="user" />By <a href={publisherPath(plugin.key)}>{plugin.publisher}</a> <span class="fp" title="The publisher key's fingerprint, as the browser shows it">{fingerprint(plugin.key)}</span></p>
-  <p class="pcard__meta"><span>Version {plugin.version}</span><span><Icon name="download" />{counted(plugin.downloads, "download")}</span></p>
-</article>
+</li>

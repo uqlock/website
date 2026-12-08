@@ -4,6 +4,7 @@
 // publisher: two keys that state the same name get two pages.
 import Base from "../../../layouts/Base.astro";
 import PluginCard from "../../../components/PluginCard.astro";
+import Icon from "../../../components/Icon.astro";
 import { siteData, site } from "../../../lib/site-data.mjs";
 import { counted, fingerprint, publishers } from "../../../lib/format.mjs";
 
@@ -23,8 +24,8 @@ const official = publisher.key === site.uqlockPublisherKey;
 >
   <section class="page-head">
     <div class="wrap">
-      <p class="kicker"><a href="/marketplace/">Marketplace</a> · Publisher</p>
-      <h1>{names}</h1>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/marketplace/">Marketplace</a><Icon name="right" /><span>Publisher</span></nav>
+      <h1>{names}{official && <Icon name="seal" label="Published by uqLock" />}</h1>
       <p class="lead">{official
         ? "This is uqLock's publisher key: plugins signed with it are published by uqLock."
         : "A publisher listed in the official marketplace. The name is what its packages state; the key is what the browser checks."}</p>
@@ -39,7 +40,7 @@ const official = publisher.key === site.uqlockPublisherKey;
   <section class="block" aria-labelledby="list-h">
     <div class="wrap">
       <h2 id="list-h" class="visually-hidden">Plugins by {names}</h2>
-      <div class="cards">{publisher.plugins.map((p) => <PluginCard plugin={p} />)}</div>
+      <ul class="cards cards--wide">{publisher.plugins.map((p) => <PluginCard plugin={p} />)}</ul>
     </div>
   </section>
 </Base>

@@ -204,3 +204,48 @@ index cannot point anywhere else, and follows GitHub's redirect to its download 
 which package was downloaded and the user's IP address. `check --remote` downloads every
 listed package from where the browser will and checks it against the index; run it after
 each push.
+
+## Covers and screenshots
+
+A marketplace can sign a cover and up to six screenshots for each plugin it lists.
+The browser does not show them yet; [this site's marketplace page](/marketplace/)
+does, and so can any site that reads your marketplace. Write a listing file next to
+the images:
+
+```toml title="listing/listing.toml"
+cover = "cover.webp"
+
+[[screenshots]]
+file = "screenshots/1.webp"
+caption = "The answer appears as you type"
+```
+
+and pass it when you list the plugin, or later for the listed version:
+
+```sh title="terminal"
+marketmaker add market org.example.hello-0.1.0.nlplugin --key market.key --media listing/listing.toml
+marketmaker media set market org.example.hello --media listing/listing.toml --key market.key
+marketmaker media remove market org.example.hello --key market.key
+```
+
+| | Cover | Screenshot |
+| --- | --- | --- |
+| Format | PNG, JPEG or WebP, with the matching extension; no SVG, no animation | the same |
+| Size | exactly 16:9, from 960 by 540 to 3840 by 2160 pixels | from square to 21:9, 640 to 3840 wide and 360 to 2400 high |
+| File | at most 1 MiB | at most 2 MiB |
+| Text | none; the plugin's name stands for it | a caption of 1 to 140 characters, shown with it and read out in its place |
+
+`marketmaker` reads each image from its own bytes before it opens the key: the type
+from its first bytes, the dimensions from its headers after it has walked its
+structure. It signs them in `media.json` (and `media.json.sig`) beside the index, each
+pinned by type, dimensions, size and SHA-256, and puts the files beside the package:
+in `packages/<id>/` of the tree, or in `upload/` to be attached to the package's
+release, named `<id>-<version>-cover.<ext>` and `<id>-<version>-screenshot-<n>.<ext>`.
+Readers derive these addresses as they derive a package's.
+
+The index itself does not change, so browsers that read it, 0.1.0-alpha.1 included,
+are unaffected: they read the index strictly and never fetch `media.json`. The media
+belong to one package: listing a new version without `--media` drops them, and
+`marketmaker check` reports media signed for a version or package that is no longer
+listed. Show the plugin itself: crops of the browser's screen with the plugin at work,
+not drawings of an interface it does not have.

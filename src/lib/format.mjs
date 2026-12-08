@@ -31,6 +31,11 @@ export function day(iso) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+/** `2026-12-07T07:59:36Z` as `7 Dec 2026`, where room is short. */
+export function shortDay(iso) {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 /** The version a release tag names: `v0.1.0-alpha.1` as `0.1.0-alpha.1`. */
 export function version(tag) {
   return tag.replace(/^v(?=\d)/, "");
@@ -165,3 +170,52 @@ export function publishers(plugins) {
     .map((p) => ({ ...p, plugins: byDownloads(p.plugins) }))
     .sort((a, b) => b.downloads - a.downloads || a.names[0].localeCompare(b.names[0]));
 }
+
+/**
+ * Categories by what a manifest contributes (`contributes` in the plugin manifest): the
+ * marketplace has no categories of its own, so a plugin is filed by what it adds to the
+ * browser. Contributions every kind of plugin may have (settings, commands, menus,
+ * hotkeys, data sources) file it nowhere.
+ */
+const CATEGORY_OF = {
+  omnibox: "Address bar",
+  themes: "Themes",
+  widgets: "Widgets",
+  filter_lists: "Blocking",
+  rule_resources: "Blocking",
+  content_scripts: "Pages",
+};
+
+/** A plugin's categories, in the order above; `Other` when its contributions file it nowhere. */
+export function categories(plugin) {
+  const found = Object.entries(CATEGORY_OF)
+    .filter(([kind]) => (plugin.contributes ?? []).includes(kind))
+    .map(([, name]) => name);
+  const unique = [...new Set(found)];
+  return unique.length ? unique : ["Other"];
+}
+
+/** Permission levels from the least to the most a plugin may see, as the filters list them. */
+export const LEVELS = ["None", "Low", "Medium", "High", "Critical", "Ungraded"];
+
+/**
+ * The highest grade among everything a plugin may ask for, required or optional: `None`
+ * when it asks for nothing, `Ungraded` when a capability is not in the catalog above.
+ */
+export function level(plugin) {
+  const all = [...plugin.capabilities.required, ...plugin.capabilities.optional].map((c) => capability(c).grade);
+  if (all.length === 0) return "None";
+  if (all.includes(null)) return "Ungraded";
+  return LEVELS[Math.max(...all.map((g) => LEVELS.indexOf(g)))];
+}
+
+/** When the listed version was published, or null when the marketplace does not say (packages in its tree). */
+export function updated(plugin) {
+  return plugin.versions.find((v) => v.version === plugin.version)?.published ?? null;
+}
+
+/** When the first version was published, or null when the marketplace does not say. */
+export function released(plugin) {
+  return plugin.versions.at(-1)?.published ?? null;
+}
+

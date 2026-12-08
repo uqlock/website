@@ -1,0 +1,46 @@
+---
+// A plugin's versions as the marketplace's releases record them: each version's
+// publication date and its package's downloads, the listed one marked. Browsers install
+// only the listed version. A marketplace that keeps packages in its own tree records no
+// dates, and the page says so instead of listing guesses.
+import PluginPage from "../../../../components/PluginPage.astro";
+import { siteData } from "../../../../lib/site-data.mjs";
+import { count, day, size } from "../../../../lib/format.mjs";
+
+export async function getStaticPaths() {
+  const data = await siteData();
+  const all = data.marketplace?.plugins ?? [];
+  return all.map((plugin: any) => ({ params: { id: plugin.id }, props: { plugin, all } }));
+}
+
+const { plugin, all } = Astro.props;
+---
+<PluginPage plugin={plugin} all={all} tab="versions" title={`${plugin.name}'s versions: a Nyzuri Browser plugin`} description={`Every version of ${plugin.name} in the official marketplace, with when it was published and its downloads.`}>
+  <section aria-labelledby="versions-h">
+    <h2 id="versions-h" class="tab-title">Versions</h2>
+    {plugin.versions.length > 0 ? (
+      <>
+        <p class="muted tab-lead">Browsers install the listed version. Each version is a release of the marketplace's repository, with the package its publisher signed.</p>
+        <table class="versions">
+          <thead><tr><th scope="col">Version</th><th scope="col">Published</th><th scope="col">Downloads</th></tr></thead>
+          <tbody>
+            {plugin.versions.map((v: any) => (
+              <tr>
+                <th scope="row">{v.version}{v.version === plugin.version && <span class="badge">Listed</span>}</th>
+                <td>{day(v.published)}</td>
+                <td>{count(v.downloads)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    ) : (
+      <p class="muted tab-lead">This marketplace keeps its packages in its own files and records no release dates. It lists version {plugin.version}.</p>
+    )}
+    <dl class="pkg">
+      <dt>Listed version</dt><dd>{plugin.version}</dd>
+      <dt>Package</dt><dd>{size(plugin.size)}, SHA-256 <code>{plugin.sha256}</code></dd>
+      <dt>Download</dt><dd><a href={plugin.package}>{plugin.package.replace(/^https:\/\//, "")}</a></dd>
+    </dl>
+  </section>
+</PluginPage>

@@ -1,103 +1,78 @@
 ---
-// One page per plugin in the official index: who published it (the name its package
-// states and the key's fingerprint), what it asks for, as the browser's capability
-// catalog words it, and the package's facts. The capabilities are a plain list, not a
-// drawing of the browser's install card; the card itself appears only as a screenshot.
-import Base from "../../../layouts/Base.astro";
-import PluginIcon from "../../../components/PluginIcon.astro";
+// A plugin's overview: its screenshots, as its marketplace signs them (scripts/data.mjs
+// checks and re-encodes each), its description, and how it is used, from its manifest.
+// The screenshots are the browser's own screen with the plugin at work; nothing here
+// draws an imitation of the browser.
+import PluginPage from "../../../components/PluginPage.astro";
 import Shot from "../../../components/Shot.astro";
-import Icon from "../../../components/Icon.astro";
-import { siteData, site, doc } from "../../../lib/site-data.mjs";
-import { size, counted, capability, fingerprint, publisherPath } from "../../../lib/format.mjs";
+import { siteData } from "../../../lib/site-data.mjs";
 
 export async function getStaticPaths() {
   const data = await siteData();
-  return (data.marketplace?.plugins ?? []).map((plugin) => ({ params: { id: plugin.id }, props: { plugin } }));
+  const all = data.marketplace?.plugins ?? [];
+  return all.map((plugin: any) => ({ params: { id: plugin.id }, props: { plugin, all } }));
 }
 
-const { plugin } = Astro.props;
-const ORDER = ["Critical", "High", "Medium", "Low"];
-const caps = [
-  ...plugin.capabilities.required.map((c) => ({ ...capability(c), optional: false })),
-  ...plugin.capabilities.optional.map((c) => ({ ...capability(c), optional: true })),
-].sort((a, b) => (a.grade === null ? 9 : ORDER.indexOf(a.grade)) - (b.grade === null ? 9 : ORDER.indexOf(b.grade)));
-const official = plugin.key === site.uqlockPublisherKey;
-// Each grade's icon: harmless, sees something, look twice, asked for on its own.
-const gradeIcon = { Low: "check", Medium: "eye", High: "warning", Critical: "alert" } as const;
-// Screenshots of the browser showing this plugin, where one was taken (marketing-shots).
-const shots = {
+const { plugin, all } = Astro.props;
+// Screenshots the site carries itself (public/img), shown for a plugin whose marketplace
+// signs none.
+const siteShots = {
   "com.uqlock.calculator": { name: "calculator", width: 1400, height: 860, alt: "The address bar with =15% of 240 typed after the Calculator chip, and one answer: 36", caption: "In the address bar." },
   "com.uqlock.themes": { name: "themes", width: 2400, height: 1500, alt: "Settings, Appearance, Themes: the built-in themes beside the Theme Pack's Dune, Abyss, Plum, Graphite and Solstice", caption: "Its themes in Settings, Appearance." },
-}[plugin.id];
+}[plugin.id as string];
+const shots = plugin.screenshots.map((shot: any, i: number) => {
+  const widths = Object.keys(shot.files).map(Number).sort((a, b) => a - b);
+  const file = (w: number) => `/marketplace/${plugin.id}/screenshot-${i + 1}-${w}.webp`;
+  const largest = widths.at(-1) as number;
+  return {
+    caption: shot.caption,
+    src: file(largest),
+    srcset: widths.map((w) => `${file(w)} ${w}w`).join(", "),
+    thumb: file(widths[0]),
+    width: largest,
+    height: Math.round((shot.height * largest) / shot.width),
+    thumbHeight: Math.round((shot.height * widths[0]) / shot.width),
+    thumbWidth: widths[0],
+  };
+});
+const [main] = shots;
+const { keyword, prefix, themes } = plugin.usage ?? {};
 const description = plugin.description.length > 150 ? `${plugin.description.slice(0, plugin.description.lastIndexOf(" ", 147))}…` : plugin.description;
 ---
-<Base title={`${plugin.name}: a Nyzuri Browser plugin by ${plugin.publisher}`} description={description} current="marketplace">
-  <section class="page-head">
-    <div class="wrap">
-      <p class="kicker"><a href="/marketplace/">Marketplace</a></p>
-      <div class="plugin-head shot-wide">
-        <PluginIcon plugin={plugin} size={64} />
-        <h1>{plugin.name}</h1>
-      </div>
-      <p class="lead">{plugin.description}</p>
-      <p class="shot-wide">{official ? <span class="badge"><Icon name="seal" />Published by uqLock</span> : <span class="badge badge--plain">Third-party publisher, listed in the official marketplace</span>}</p>
-      <div class="btn-row">
-        <a class="btn" href={plugin.package}><Icon name="download" />Download the package</a>
-        {plugin.homepage && <a class="btn btn--ghost" href={plugin.homepage}><Icon name="code" />Source</a>}
-      </div>
-      <p class="fine shot-wide">Or in the browser: Settings, Plugins, Install, and pick {plugin.name}.</p>
-    </div>
-  </section>
-
-  {shots && (
-    <section class="block" aria-label={`${plugin.name} in the browser`}>
-      <div class="wrap">
-        <figure class="shot-wide">
-          <Shot name={shots.name} width={shots.width} height={shots.height} alt={shots.alt} sizes="(max-width: 1279px) 94vw, 1240px" />
-          <figcaption>{shots.caption}</figcaption>
-        </figure>
-      </div>
-    </section>
-  )}
-
-  <section class="block" id="permissions" aria-labelledby="permissions-h">
-    <div class="wrap split">
-      <div>
-        <h2 id="permissions-h">What {plugin.name} can see and do</h2>
-        <p class="muted">{caps.length === 0
-          ? "It asks for no permission."
-          : `${counted(caps.length, "permission")}, as the browser lists them before you install it. Low ones are harmless, medium ones let it read or change something, high and critical ones see a lot, and the browser asks for critical ones on their own. Optional ones are asked for later.`}</p>
-        <p><a href={doc("docs/plugins/permissions.md")}>Every permission and its grade</a></p>
-      </div>
-      {caps.length > 0 ? (
-        <ul class="caps">
-          {caps.map((c) => (
-            <li class="cap">
-              <span class={`cap__grade${c.grade === "Critical" ? " cap__grade--critical" : ""}`}><Icon name={c.grade ? gradeIcon[c.grade as keyof typeof gradeIcon] ?? "info" : "info"} />{c.grade ?? "Ungraded"}</span>
-              <span>{c.gives ?? c.name}<code class="cap__name">{c.name}</code>{c.optional && <span class="cap__opt">Optional, asked later</span>}</span>
-            </li>
+<PluginPage plugin={plugin} all={all} tab="overview" title={`${plugin.name}: a Nyzuri Browser plugin by ${plugin.publisher}`} description={description}>
+  {main ? (
+    <section class="gallery" aria-label={`${plugin.name} in the browser`} data-gallery>
+      <figure class="gallery__main">
+        <a href={main.src} data-main-link><img src={main.src} srcset={main.srcset} sizes="(max-width: 1023px) 94vw, 820px" width={main.width} height={main.height} alt={main.caption} data-main decoding="async" fetchpriority="high" /></a>
+        <figcaption data-caption>{main.caption}</figcaption>
+      </figure>
+      {shots.length > 1 && (
+        <ul class="gallery__thumbs">
+          {shots.map((s: any, i: number) => (
+            <li><a href={s.src} data-thumb data-srcset={s.srcset} data-width={String(s.width)} data-height={String(s.height)} data-caption={s.caption} aria-current={i === 0 ? "true" : undefined}>
+              <img src={s.thumb} width={s.thumbWidth} height={s.thumbHeight} alt={s.caption} loading="lazy" decoding="async" />
+            </a></li>
           ))}
         </ul>
-      ) : null}
-    </div>
-  </section>
+      )}
+    </section>
+  ) : siteShots ? (
+    <figure class="gallery__main">
+      <Shot name={siteShots.name} width={siteShots.width} height={siteShots.height} alt={siteShots.alt} sizes="(max-width: 1023px) 94vw, 820px" />
+      <figcaption>{siteShots.caption}</figcaption>
+    </figure>
+  ) : null}
 
-  <section class="block" id="details" aria-labelledby="details-h">
-    <div class="wrap split">
-      <h2 id="details-h">Package</h2>
-      <dl class="pkg">
-        <dt>Publisher</dt><dd><a href={publisherPath(plugin.key)}>{plugin.publisher}</a> <span class="muted">(as the package states it)</span></dd>
-        <dt>Publisher key <Icon name="fingerprint" /></dt><dd><span class="fp">{fingerprint(plugin.key)}</span><span class="muted"> · in full </span><span class="fp">{fingerprint(plugin.key, { full: true })}</span></dd>
-        <dt>Plugin id</dt><dd><code>{plugin.id}</code></dd>
-        <dt>Version</dt><dd>{plugin.version}</dd>
-        <dt>Downloads</dt><dd>{counted(plugin.downloads, "download")}</dd>
-        <dt>Package</dt><dd>{size(plugin.size)}, SHA-256 <code>{plugin.sha256.slice(0, 16)}…</code></dd>
-        {plugin.homepage && <><dt>Source</dt><dd><a href={plugin.homepage}>{plugin.homepage.replace(/^https:\/\//, "")}</a></dd></>}
-      </dl>
-    </div>
+  <section class="about" aria-labelledby="about-h">
+    <h2 id="about-h">About {plugin.name}</h2>
+    <p class="about__text">{plugin.description}</p>
+    {(keyword || prefix || themes > 0) && (
+      <ul class="about__use">
+        {(keyword || prefix) && (
+          <li>In the address bar, start with {prefix && <kbd>{prefix}</kbd>}{prefix && keyword && " or "}{keyword && <><kbd>{keyword}</kbd> and a space</>}.</li>
+        )}
+        {themes > 0 && <li>Adds {themes === 1 ? "a theme" : `${themes} themes`} to Settings, Appearance, Themes.</li>}
+      </ul>
+    )}
   </section>
-</Base>
-
-<script>
-  import "../../../scripts/pages.ts";
-</script>
+</PluginPage>

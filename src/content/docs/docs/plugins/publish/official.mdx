@@ -28,7 +28,10 @@ has not expired, and verifies every package against the index and its publisher'
 signature before the install card.
 
 The plugins it lists today, with their downloads, are on the
-[marketplace page](/marketplace/).
+[marketplace page](/marketplace/). Each plugin's cover and screenshots there are the
+ones the registry signs in its `media.json` ([covers and
+screenshots](/docs/plugins/publish/marketplace/#covers-and-screenshots)); a plugin
+without them gets a cover made from its icon.
 
 ## Submitting a plugin
 
@@ -51,6 +54,10 @@ Planned:
 - Automated checks run on the pull request with the same code the browser uses to verify
   packages: the signature and publisher key, the manifest, a version higher than the
   listed one, and what the new version asks for compared with the last.
+- The plugin file may name a cover and screenshots hosted next to your package, each
+  with its SHA-256, under the [same rules](/docs/plugins/publish/marketplace/#covers-and-screenshots).
+  The checks download them and hold them to those rules; the maintainer looks at them
+  and signs them with the listing.
 - A maintainer reviews the pull request and lists the plugin. Plugins that ask for more
   than before, or for sensitive capabilities, get a closer review.
 

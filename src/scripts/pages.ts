@@ -8,9 +8,13 @@ gsap.registerPlugin(ScrollTrigger);
 
 gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
   document.documentElement.classList.add("motion-ready");
-  gsap.fromTo(".page-head .wrap > *", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.07, ease: "power3.out" });
+  // Pages without these pieces (the marketplace's) skip them rather than tween nothing.
+  const head = document.querySelectorAll(".page-head .wrap > *");
+  if (head.length > 0) gsap.fromTo(head, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.07, ease: "power3.out" });
   for (const block of document.querySelectorAll(".block")) {
-    gsap.fromTo(block.querySelectorAll(".wrap > *, .cards > *"), { opacity: 0, y: 32 }, {
+    const pieces = block.querySelectorAll(".wrap > *, .cards > *");
+    if (pieces.length === 0) continue;
+    gsap.fromTo(pieces, { opacity: 0, y: 32 }, {
       opacity: 1, y: 0, duration: 0.8, stagger: 0.06, ease: "power3.out",
       scrollTrigger: { trigger: block, start: "top 85%" },
     });

@@ -1,0 +1,42 @@
+---
+// What a plugin may see and do, as the browser's capability catalog words it, highest
+// grade first: a plain list, not a drawing of the browser's install card.
+import PluginPage from "../../../../components/PluginPage.astro";
+import Icon from "../../../../components/Icon.astro";
+import { siteData, doc } from "../../../../lib/site-data.mjs";
+import { counted, capability } from "../../../../lib/format.mjs";
+
+export async function getStaticPaths() {
+  const data = await siteData();
+  const all = data.marketplace?.plugins ?? [];
+  return all.map((plugin: any) => ({ params: { id: plugin.id }, props: { plugin, all } }));
+}
+
+const { plugin, all } = Astro.props;
+const ORDER = ["Critical", "High", "Medium", "Low"];
+const caps = [
+  ...plugin.capabilities.required.map((c: string) => ({ ...capability(c), optional: false })),
+  ...plugin.capabilities.optional.map((c: string) => ({ ...capability(c), optional: true })),
+].sort((a, b) => (a.grade === null ? 9 : ORDER.indexOf(a.grade)) - (b.grade === null ? 9 : ORDER.indexOf(b.grade)));
+// Each grade's icon: harmless, sees something, look twice, asked for on its own.
+const gradeIcon = { Low: "check", Medium: "eye", High: "warning", Critical: "alert" } as const;
+---
+<PluginPage plugin={plugin} all={all} tab="permissions" title={`What ${plugin.name} can see and do: a Nyzuri Browser plugin`} description={`The permissions ${plugin.name} asks for, as Nyzuri Browser lists them before you install it.`}>
+  <section aria-labelledby="permissions-h">
+    <h2 id="permissions-h" class="tab-title">What {plugin.name} can see and do</h2>
+    <p class="muted tab-lead">{caps.length === 0
+      ? "It asks for no permission."
+      : `${counted(caps.length, "permission")}, as the browser lists them before you install it. Low ones are harmless, medium ones let it read or change something, high and critical ones see a lot, and the browser asks for critical ones on their own. Optional ones are asked for later.`}</p>
+    {caps.length > 0 ? (
+      <ul class="caps">
+        {caps.map((c) => (
+          <li class="cap">
+            <span class={`cap__grade${c.grade === "Critical" ? " cap__grade--critical" : ""}`}><Icon name={c.grade ? gradeIcon[c.grade as keyof typeof gradeIcon] ?? "info" : "info"} />{c.grade ?? "Ungraded"}</span>
+            <span>{c.gives ?? c.name}<code class="cap__name">{c.name}</code>{c.optional && <span class="cap__opt">Optional, asked later</span>}</span>
+          </li>
+        ))}
+      </ul>
+    ) : null}
+    <p class="tab-more"><a href={doc("docs/plugins/permissions.md")}>Every permission and its grade</a></p>
+  </section>
+</PluginPage>

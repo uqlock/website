@@ -1,0 +1,79 @@
+---
+// The frame of a plugin's pages (overview, versions, permissions): its head with the
+// publisher and the tabs, and beside the tab the install box, the package's facts and
+// the publisher's card. Each tab is a page of its own, so each has an address and the
+// pages need no script. Facts are only what the index, the package and the releases
+// say; a fact the marketplace does not give (dates, for packages kept in its tree) is
+// left out rather than guessed.
+import Base from "../layouts/Base.astro";
+import PluginIcon from "./PluginIcon.astro";
+import Icon from "./Icon.astro";
+import { site, doc } from "../lib/site-data.mjs";
+import { size, count, counted, day, fingerprint, publisherPath, pluginPath, categories, level, updated, released, publishers } from "../lib/format.mjs";
+
+interface Props { plugin: any; all: any[]; tab: "overview" | "versions" | "permissions"; title: string; description: string }
+const { plugin, all, tab, title, description } = Astro.props;
+const official = plugin.key === site.uqlockPublisherKey;
+const publisher = publishers(all).find((p) => p.key === plugin.key);
+const lvl = level(plugin);
+const caps = plugin.capabilities.required.length + plugin.capabilities.optional.length;
+const tabs = [
+  { id: "overview", label: "Overview", href: pluginPath(plugin.id), n: null },
+  { id: "versions", label: "Versions", href: `${pluginPath(plugin.id)}versions/`, n: plugin.versions.length || null },
+  { id: "permissions", label: "Permissions", href: `${pluginPath(plugin.id)}permissions/`, n: caps },
+];
+const when = updated(plugin);
+const first = released(plugin);
+---
+<Base title={title} description={description} current="marketplace">
+  <section class="phead">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/marketplace/">Marketplace</a><Icon name="right" /><span>{categories(plugin).join(", ")}</span></nav>
+      <div class="phead__main">
+        <PluginIcon plugin={plugin} size={88} />
+        <div>
+          <h1>{plugin.name}</h1>
+          <p class="phead__by">by <a href={publisherPath(plugin.key)}>{plugin.publisher}</a> <span class="fp" title="The publisher key's fingerprint, as the browser shows it">{fingerprint(plugin.key)}</span>
+            {official ? <span class="badge"><Icon name="seal" />Published by uqLock</span> : <span class="badge badge--plain">Third-party publisher</span>}</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label={`${plugin.name}'s pages`}>
+        {tabs.map((t) => <a href={t.href} aria-current={t.id === tab ? "page" : undefined}>{t.label}{t.n !== null && <span class="tabs__n">{t.n}</span>}</a>)}
+      </nav>
+    </div>
+  </section>
+
+  <section class="pbody">
+    <div class="wrap pbody__grid">
+      <div class="pbody__main"><slot /></div>
+      <aside class="pside" aria-label={`Install ${plugin.name}`}>
+        <div class="pside__box">
+          <a class="btn btn--block" href={plugin.package}><Icon name="download" />Download {plugin.version}</a>
+          <p class="fine">Or in Nyzuri: Settings, Plugins, Install, then {plugin.name}. The browser checks the publisher's signature and shows what it asks for before it installs.</p>
+          {plugin.homepage && <a class="btn btn--ghost btn--block" href={plugin.homepage}><Icon name="code" />Source code</a>}
+          <dl class="facts">
+            <dt>Version</dt><dd>{plugin.version}</dd>
+            {when && <><dt>Updated</dt><dd>{day(when)}</dd></>}
+            {first && (!when || day(first) !== day(when)) && <><dt>First released</dt><dd>{day(first)}</dd></>}
+            <dt>Downloads</dt><dd>{count(plugin.downloads)}</dd>
+            <dt>Package</dt><dd>{size(plugin.size)}</dd>
+            <dt>May ask for</dt><dd><a href={`${pluginPath(plugin.id)}permissions/`}>{lvl === "None" ? "Nothing" : `Up to ${lvl}`}</a></dd>
+            <dt>Plugin id</dt><dd><code>{plugin.id}</code></dd>
+          </dl>
+        </div>
+        <div class="pside__box pubcard">
+          <p class="pubcard__label">Publisher</p>
+          <p class="pubcard__name"><a href={publisherPath(plugin.key)}>{plugin.publisher}</a>{official && <Icon name="seal" label="Published by uqLock" />}</p>
+          <p class="pubcard__fp"><Icon name="fingerprint" /><span class="fp">{fingerprint(plugin.key)}</span></p>
+          <p class="fine">The name is what the package states. The fingerprint is the key the browser checks; it shows the same one before you install.</p>
+          {publisher && <p class="pubcard__more"><a href={publisherPath(plugin.key)}>{counted(publisher.plugins.length, "plugin")}, {counted(publisher.downloads, "download")}</a></p>}
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import "../scripts/pages.ts";
+  import "../scripts/gallery.ts";
+</script>

@@ -1,0 +1,15 @@
+---
+// A plugin's cover, 16:9: the image its marketplace signs, or one the build made from its
+// icon (scripts/data.mjs), served beside its page in each width it was encoded at. A
+// plugin with neither gets its initial on the brand's blue. Decorative: the plugin's name
+// is always next to it.
+interface Props { plugin: { id: string; name: string; cover: { files: Record<string, unknown> } | null }; sizes: string; eager?: boolean }
+const { plugin, sizes, eager = false } = Astro.props;
+const widths = Object.keys(plugin.cover?.files ?? {}).map(Number).sort((a, b) => a - b);
+const largest = widths.at(-1);
+const file = (w: number) => `/marketplace/${plugin.id}/cover-${w}.webp`;
+---
+{largest
+  ? <img class="cover" src={file(largest)} srcset={widths.map((w) => `${file(w)} ${w}w`).join(", ")} sizes={sizes}
+      width={largest} height={Math.round((largest * 9) / 16)} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+  : <span class="cover cover--letter" aria-hidden="true"><span>{plugin.name.slice(0, 1)}</span></span>}

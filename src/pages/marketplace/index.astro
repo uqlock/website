@@ -1,59 +1,85 @@
 ---
 // The official marketplace: every plugin its signed index lists (scripts/data.mjs checks
-// the signature and each package), by downloads, with who published it. Built for many
-// publishers: a publisher is a key, and "published by uqLock" means uqLock's key
+// the signature, each package and each signed image), laid out as a store: the plugins
+// site.config.json features, large, then the whole list with filters beside it. Every
+// number is one the marketplace or GitHub gives: downloads, publication dates, versions;
+// there are no ratings. A publisher is a key: "published by uqLock" means uqLock's key
 // (site.config.json), while "listed" only means the official index names it.
+//
+// The list is complete in the HTML; src/scripts/market.ts only hides and reorders cards,
+// so the page works without scripts, and the filters' state lives in the query string.
 import Base from "../../layouts/Base.astro";
 import PluginCard from "../../components/PluginCard.astro";
+import PluginIcon from "../../components/PluginIcon.astro";
+import Cover from "../../components/Cover.astro";
 import Icon from "../../components/Icon.astro";
 import { siteData, site, doc } from "../../lib/site-data.mjs";
-import { counted, day, byDownloads, fingerprint, publishers, publisherPath } from "../../lib/format.mjs";
+import { counted, day, byDownloads, fingerprint, publishers, categories, level, updated, pluginPath, publisherPath, LEVELS } from "../../lib/format.mjs";
 
 const data = await siteData();
 const market = data.marketplace;
 const plugins = market ? byDownloads(market.plugins) : [];
 const pubs = publishers(plugins);
-const total = plugins.reduce((n, p) => n + p.downloads, 0);
+const featured = (site.featured ?? []).map((id: string) => plugins.find((p) => p.id === id)).filter(Boolean);
+// A "most downloaded" row repeats the grid's first cards, so it appears only once the
+// grid holds more than two rows of them.
+const ROW = 4;
+const top = plugins.length > 2 * ROW ? plugins.slice(0, ROW) : [];
+const cats = [...new Set(plugins.flatMap(categories))].sort().map((name) => ({
+  name,
+  count: plugins.filter((p) => categories(p).includes(name)).length,
+}));
+// "At most" a level: each option counts the plugins whose highest grade is that or lower.
+const levelOptions = ["None", "Low", "Medium", "High"].map((name) => ({
+  value: String(LEVELS.indexOf(name)),
+  label: name === "None" ? "Nothing" : `${name} or less`,
+  count: plugins.filter((p) => LEVELS.indexOf(level(p)) <= LEVELS.indexOf(name)).length,
+}));
 ---
 <Base
   title="Nyzuri Browser plugins: the official marketplace"
-  description="Plugins for Nyzuri Browser in the official marketplace, by downloads, each with its publisher, the publisher key's fingerprint and the capabilities it asks for."
+  description="Plugins for Nyzuri Browser in the official marketplace, with each one's publisher, the publisher key's fingerprint, its downloads and the permissions it asks for."
   current="marketplace"
 >
-  <section class="page-head">
-    <div class="wrap">
-      <p class="kicker"><Icon name="store" />Marketplace</p>
-      <h1>Plugins for Nyzuri Browser</h1>
-      <p class="lead">Plugins add features to Nyzuri. Each one is signed by whoever published it, and before you install one the browser tells you what it can see and do.</p>
-      <a class="more-link" href={doc("docs/plugins/marketplaces.md")}>How marketplaces and signatures work<Icon name="arrow" /></a>
+  <section class="mhead">
+    <div class="wrap mhead__wrap">
+      <div>
+        <p class="kicker"><Icon name="store" />Marketplace</p>
+        <h1>Plugins for Nyzuri Browser</h1>
+        <p class="lead">Each plugin is signed by whoever published it. Before you install one, the browser shows you what it can see and do.</p>
+      </div>
       {market ? (
-        <p class="fine market__line">{counted(plugins.length, "plugin")} from {counted(pubs.length, "publisher")}, downloaded {counted(total, "time")}. List signed {day(market.generated)}.</p>
+        <p class="fine mhead__line">{counted(plugins.length, "plugin")} from {counted(pubs.length, "publisher")}. List signed {day(market.generated)}. <a href={doc("docs/plugins/marketplaces.md")}>How signatures work</a></p>
       ) : null}
     </div>
   </section>
 
-  <section class="block" id="plugins" aria-labelledby="plugins-h">
-    <div class="wrap">
-      <h2 id="plugins-h" class="visually-hidden">Plugins, most downloaded first</h2>
-      {plugins.length > 0
-        ? <div class="cards">{plugins.map((p) => <PluginCard plugin={p} />)}</div>
-        : <p class="note-box">No marketplace index is published yet.</p>}
-    </div>
-  </section>
-
-  {pubs.length > 0 && (
-    <section class="block" id="publishers" aria-labelledby="publishers-h">
-      <div class="wrap split">
-        <div>
-          <h2 id="publishers-h">Publishers</h2>
-          <p class="muted">A publisher is whoever holds a signing key. The name is what they call themselves; the fingerprint, a short code made from the key, is what the browser shows you before you install, so you can check the two match.</p>
+  {featured.length > 0 && (
+    <section class="featured" aria-labelledby="featured-h" data-carousel>
+      <div class="wrap">
+        <div class="featured__top">
+          <h2 id="featured-h" class="row-title">Featured</h2>
+          {featured.length > 1 && (
+            <div class="featured__nav" data-nav hidden>
+              <button class="round-btn" type="button" data-prev aria-label="Previous plugin"><Icon name="left" /></button>
+              <button class="round-btn" type="button" data-next aria-label="Next plugin"><Icon name="right" /></button>
+            </div>
+          )}
         </div>
-        <ul class="pubs">
-          {pubs.map((p) => (
-            <li class="pub">
-              <a href={publisherPath(p.key)}>{p.names.join(", ")}</a>
-              <span class="fp">{fingerprint(p.key)}</span>
-              <span class="pub__plugins">{counted(p.plugins.length, "plugin")}: {p.plugins.map((x) => x.name).join(", ")} · {counted(p.downloads, "download")}{p.key === site.uqlockPublisherKey ? " · uqLock's key" : ""}</span>
+        <ul class="featured__track" data-track>
+          {featured.map((p: any, i: number) => (
+            <li class="slide">
+              <a class="slide__cover" href={pluginPath(p.id)} tabindex="-1" aria-hidden="true"><Cover plugin={p} sizes="(max-width: 899px) 92vw, 780px" eager={i === 0} /></a>
+              <div class="slide__body">
+                <p class="slide__cats">{categories(p).join(" · ")}</p>
+                <div class="slide__title">
+                  <PluginIcon plugin={p} size={56} />
+                  <h3><a href={pluginPath(p.id)}>{p.name}</a></h3>
+                </div>
+                <p class="slide__desc">{p.description}</p>
+                <p class="slide__by">by <a href={publisherPath(p.key)}>{p.publisher}</a> <span class="fp" title="The publisher key's fingerprint, as the browser shows it">{fingerprint(p.key)}</span></p>
+                <p class="slide__meta"><span><Icon name="download" />{counted(p.downloads, "download")}</span><span><Icon name="calendar" />Version {p.version}{updated(p) ? `, ${day(updated(p))}` : ""}</span></p>
+              </div>
             </li>
           ))}
         </ul>
@@ -61,28 +87,81 @@ const total = plugins.reduce((n, p) => n + p.downloads, 0);
     </section>
   )}
 
-  <section class="block" id="other" aria-labelledby="other-h">
-    <div class="wrap split">
-      <div>
-        <h2 id="other-h">Other marketplaces</h2>
-        <p class="muted">Anyone can run a marketplace today.</p>
+  {top.length > 0 && (
+    <section class="row-block" aria-labelledby="top-h">
+      <div class="wrap">
+        <h2 id="top-h" class="row-title">Most downloaded</h2>
+        <ul class="cards cards--row">{top.map((p) => <PluginCard plugin={p} />)}</ul>
       </div>
-      <div class="stack">
-        <p><a href="https://github.com/uqlock/marketmaker">marketmaker</a> writes and signs a marketplace's list of plugins. You add one in the browser with its address and its key's fingerprint, and the browser refuses it if the two do not match.</p>
-        <p class="muted">A plugin from another marketplace gets the same checks and the same install card: its package must be signed by its publisher, and the browser pins that key. The browser's maintainers have not reviewed plugins from other marketplaces.</p>
-      </div>
+    </section>
+  )}
+
+  <section class="market" id="plugins" aria-labelledby="plugins-h">
+    <div class="wrap">
+      <h2 id="plugins-h" class="row-title">All plugins</h2>
+      {plugins.length > 0 ? (
+        <div class="market__grid">
+          <details class="filters" open data-filters-box>
+            <summary><Icon name="filter" />Filters</summary>
+            <form class="filters__form" id="filters" data-filters>
+              <label class="search">
+                <Icon name="search" />
+                <span class="visually-hidden">Search plugins</span>
+                <input type="search" name="q" placeholder="Search plugins" autocomplete="off" />
+              </label>
+              <fieldset>
+                <legend>Category</legend>
+                {cats.map((c) => <label class="opt"><input type="checkbox" name="category" value={c.name} />{c.name}<span class="opt__n">{c.count}</span></label>)}
+              </fieldset>
+              <fieldset>
+                <legend>Most it may ask for</legend>
+                <label class="opt"><input type="radio" name="level" value="" checked />Anything<span class="opt__n">{plugins.length}</span></label>
+                {levelOptions.map((o) => <label class="opt"><input type="radio" name="level" value={o.value} />{o.label}<span class="opt__n">{o.count}</span></label>)}
+                <a class="filters__more" href={doc("docs/plugins/permissions.md")}>What the levels mean</a>
+              </fieldset>
+              <fieldset>
+                <legend>Publisher</legend>
+                {pubs.map((p) => (
+                  <label class="opt opt--pub"><input type="checkbox" name="publisher" value={p.key} /><span>{p.names.join(", ")}<span class="fp">{fingerprint(p.key)}</span></span><span class="opt__n">{p.plugins.length}</span></label>
+                ))}
+              </fieldset>
+            </form>
+            <noscript><p class="fine">Filters need JavaScript; every plugin is listed.</p></noscript>
+          </details>
+          <div class="results">
+            <div class="results__bar">
+              <p class="results__count" data-count aria-live="polite">{counted(plugins.length, "plugin")}</p>
+              <button class="btn btn--ghost btn--small" type="button" data-clear hidden><Icon name="close" />Clear filters</button>
+              <label class="sort">Sort by
+                <select name="sort" form="filters">
+                  <option value="downloads" selected>Most downloaded</option>
+                  <option value="updated">Recently updated</option>
+                  <option value="released">Newest</option>
+                  <option value="name">Name</option>
+                </select>
+              </label>
+            </div>
+            <ul class="cards" data-cards>{plugins.map((p) => <PluginCard plugin={p} />)}</ul>
+            <p class="results__empty" data-empty hidden>No plugin matches these filters.</p>
+          </div>
+        </div>
+      ) : <p class="note-box">No marketplace index is published yet.</p>}
     </div>
   </section>
 
-  <section class="block" id="publish" aria-labelledby="publish-h">
-    <div class="wrap split">
-      <div>
-        <h2 id="publish-h">Publish a plugin</h2>
-        <p class="muted">Write it with the devkit, sign it with your own key, and put it in a marketplace.</p>
+  <section class="block" id="publish" aria-label="Publishing and other marketplaces">
+    <div class="wrap duo">
+      <div class="duo__card">
+        <Icon name="package" />
+        <h2>Publish a plugin</h2>
+        <p class="muted">Write it with the devkit and sign it with your own key. Submissions to the official marketplace open later; until then, publish in a marketplace of your own, with a cover and screenshots if you like.</p>
+        <div class="btn-row"><a class="btn" href="/docs/plugins/publish/"><Icon name="book" />How to publish</a><a class="btn btn--ghost" href="/developers/">Developers</a></div>
       </div>
-      <div class="stack">
-        <p>Submissions to the official marketplace open later. Until then, publish in a marketplace of your own.</p>
-        <div class="btn-row"><a class="btn" href="/docs/plugins/publish/"><Icon name="book" />How to publish</a><a class="btn btn--ghost" href="/developers/">Developers</a><a class="btn btn--ghost" href={doc("docs/plugins/permissions.md")}>Permissions</a></div>
+      <div class="duo__card" id="other">
+        <Icon name="world" />
+        <h2>Other marketplaces</h2>
+        <p class="muted">Anyone can run one with <a href="https://github.com/uqlock/marketmaker">marketmaker</a>. You add it in the browser with its address and its key's fingerprint. Its plugins get the same signature checks and the same install card, but the browser's maintainers have not reviewed them.</p>
+        <div class="btn-row"><a class="btn btn--ghost" href={doc("docs/plugins/marketplaces.md")}><Icon name="book" />About marketplaces</a></div>
       </div>
     </div>
   </section>
@@ -90,4 +169,5 @@ const total = plugins.reduce((n, p) => n + p.downloads, 0);
 
 <script>
   import "../../scripts/pages.ts";
+  import "../../scripts/market.ts";
 </script>
