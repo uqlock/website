@@ -7,10 +7,19 @@
 // (test/site.test.mjs), and the build says so on stderr.
 
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { fetchData } from "../../scripts/data.mjs";
 import config from "../../site.config.json";
 
 let loading;
+
+// Packages and images by SHA-256, kept between builds so that each is downloaded from
+// the marketplace's releases once, not on every build (scripts/data.mjs, cachedFile).
+// node_modules/.astro is the folder Cloudflare Pages' build cache keeps for Astro;
+// SITE_CACHE_DIR names another.
+// Astro builds from the project's folder (npm run build), and bundles this module
+// elsewhere, so the folder is found from the working directory.
+const CACHE_DIR = process.env.SITE_CACHE_DIR || path.join(process.cwd(), "node_modules", ".astro", "uqlock-site");
 
 function fixture(path) {
   console.warn(`warning: building from the fixture ${path}, not from GitHub`);
@@ -30,9 +39,10 @@ function fixture(path) {
 export function siteData() {
   loading ??= process.env.SITE_DATA_FIXTURE
     ? Promise.resolve(fixture(process.env.SITE_DATA_FIXTURE))
-    : fetchData(config, { token: process.env.GITHUB_TOKEN }).then((data) => {
+    : fetchData(config, { token: process.env.GITHUB_TOKEN, cacheDir: CACHE_DIR }).then((data) => {
         const plugins = data.marketplace ? `${data.marketplace.plugins.length} plugins` : "no marketplace index yet";
-        console.log(`site data: ${data.releases.length} releases, ${plugins}`);
+        const files = data.marketplace ? `; packages and images: ${data.marketplace.downloaded} downloaded, ${data.marketplace.cached} from the cache in ${CACHE_DIR}` : "";
+        console.log(`site data: ${data.releases.length} releases, ${plugins}${files}`);
         return data;
       });
   return loading;

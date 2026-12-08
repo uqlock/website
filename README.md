@@ -90,6 +90,16 @@ capabilities it asks for and its icon. Downloads are those of the release assets
 `registryRepo` named `<id>-<version>.nlplugin`, summed over versions; each version's
 publication date is its release's.
 
+Those downloads are what the pages show, so the build does not add to them on every
+run: it keeps each package and image it downloads in `node_modules/.astro/uqlock-site/`
+(or `SITE_CACHE_DIR`), named by its SHA-256, and later builds take a file from there
+when its size and digest are the signed ones. The build log says how many files it
+downloaded and how many it took from the cache. A build with an empty cache downloads
+each listed package (and image) once. CI keeps the folder with `actions/cache`; on
+Cloudflare Pages it lasts only with the project's build cache turned on (Settings,
+Build, Build cache), which keeps `node_modules/.astro` for Astro and drops it seven
+days after its last use.
+
 Covers and screenshots come from `media.json`, which the marketplace signs with the same
 key over its own domain (`marketmaker media set`). Without it every plugin gets a cover
 made from its icon. With it, entries for another version or package than the listed one

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import sharp from "sharp";
-import { checkImage, checkIndex, checkMedia, countDownloads, generatedCover, mediaUrl, packageUrl, pluginVersions, readPackage, releaseSummary } from "../scripts/data.mjs";
+import { cachedFile, checkImage, checkIndex, checkMedia, countDownloads, generatedCover, mediaUrl, packageUrl, pluginVersions, readPackage, releaseSummary } from "../scripts/data.mjs";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -483,4 +483,35 @@ test("a plugin's versions come from its releases, newest first, without drafts o
     { version: "0.2.0", published: "2026-12-07T00:00:00Z", downloads: 45 },
     { version: "0.1.0", published: "2026-12-01T00:00:00Z", downloads: 4 },
   ]);
+});
+
+test("a cached package or image is read from the cache, and only the signed file is kept", async () => {
+  const { mkdtemp, readFile: read, writeFile: write, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const path = await import("node:path");
+  const dir = await mkdtemp(path.join(tmpdir(), "site-cache-"));
+  try {
+    const bytes = Buffer.from("the signed package");
+    const digest = sha(bytes);
+    let downloads = 0;
+    const download = async () => (downloads++, Buffer.from(bytes));
+    assert.ok((await cachedFile(dir, digest, bytes.length, download, "pkg")).equals(bytes));
+    assert.ok((await cachedFile(dir, digest, bytes.length, download, "pkg")).equals(bytes));
+    assert.equal(downloads, 1, "the second build downloaded the file again");
+    // A cache file that is not the signed one is replaced by a download.
+    await write(path.join(dir, digest), "tampered");
+    assert.ok((await cachedFile(dir, digest, bytes.length, download, "pkg")).equals(bytes));
+    assert.equal(downloads, 2);
+    assert.ok((await read(path.join(dir, digest))).equals(bytes));
+    // A download that is not the signed file is handed back for the caller to refuse,
+    // and never kept; neither is a missing one.
+    const other = Buffer.from("another file");
+    const wrong = await cachedFile(dir, sha(Buffer.from("x")), 1, async () => other, "pkg");
+    assert.ok(wrong.equals(other));
+    await assert.rejects(read(path.join(dir, sha(Buffer.from("x")))), /ENOENT/);
+    assert.equal(await cachedFile(dir, sha(Buffer.from("y")), 1, async () => null, "pkg"), null);
+    await assert.rejects(cachedFile(dir, "../../etc/passwd", 1, download, "pkg"), /not a SHA-256/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

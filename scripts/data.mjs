@@ -2,12 +2,19 @@
 // index, both read when the site is built (never by visitors' browsers), so the pages
 // are static and the GitHub API is asked a handful of times per build.
 //
+// Packages and images are release assets whose download counts the pages show, so a
+// build downloads each file once and keeps it in a cache by its SHA-256 (`cachedFile`):
+// later builds read the signed size and digest from the index and media.json and take
+// the bytes from the cache, which GitHub never sees.
+//
 // The pure functions (`checkIndex`, `packageUrl`, `readPackage`, `countDownloads`,
 // `releaseSummary`, `pluginVersions`, `checkMedia`, `mediaUrl`) and the image work
 // (`checkImage`, `generatedCover`) are tested in test/data.test.mjs; `fetchData` does the
 // network I/O around them.
 
 import { createHash, createPublicKey, verify } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 
 /** What the marketplace's signature covers before the index's bytes (ADR 0039). */
@@ -625,6 +632,33 @@ async function getBytes(url, max) {
   return Buffer.concat(parts);
 }
 
+/**
+ * The file of `size` bytes with SHA-256 `sha256`, from `dir` (the build cache) when it
+ * holds it, otherwise from `download()` (bytes, or null for none), kept in `dir` for the
+ * next build. The cache is checked like a download: a file there whose size or digest
+ * is not the signed one is downloaded again, and a download that is not the signed file
+ * is never kept, so the cache can only save downloads, never change what a page shows.
+ * Returns null when there is no file to download; `where` names it in errors.
+ */
+export async function cachedFile(dir, sha256, size, download, where) {
+  if (!HEX_DIGEST.test(sha256)) throw new Error(`${where}: ${sha256} is not a SHA-256`);
+  const file = path.join(dir, sha256);
+  const matches = (bytes) => bytes.length === size && createHash("sha256").update(bytes).digest("hex") === sha256;
+  try {
+    const kept = await readFile(file);
+    if (matches(kept)) return kept;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw new Error(`${where}: cannot read the cached ${file}: ${e.message}`);
+  }
+  const bytes = await download();
+  if (bytes === null || !matches(bytes)) return bytes;
+  await mkdir(dir, { recursive: true });
+  const partial = `${file}.${process.pid}.part`;
+  await writeFile(partial, bytes);
+  await rename(partial, file);
+  return bytes;
+}
+
 /** GET `url`: the response, or null for 404; throws on any other failure. */
 async function get(url, headers = {}) {
   const response = await fetch(url, { headers, redirect: "follow" });
@@ -654,9 +688,11 @@ async function releasesOf(repo, token) {
  * Everything the pages show, read now: the browser's releases (required), and the
  * official marketplace's plugins with their download counts and what their packages
  * say (homepage, capabilities, icon), or `marketplace: null` while the registry
- * publishes no index.
+ * publishes no index. Packages and images come from `cacheDir` when it holds them
+ * (`cachedFile`); the index, media.json and the release lists are read every time.
  */
-export async function fetchData(config, { token, now = Date.now() } = {}) {
+export async function fetchData(config, { token, now = Date.now(), cacheDir } = {}) {
+  if (!cacheDir) throw new Error("fetchData needs a cacheDir for packages and images");
   const browserReleases = await releasesOf(config.browserRepo, token);
   if (browserReleases === null) throw new Error(`${config.browserRepo} has no releases page (404)`);
   const builtAt = new Date(now).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -682,17 +718,25 @@ export async function fetchData(config, { token, now = Date.now() } = {}) {
     if (mediaSignature === null) throw new Error("the official marketplace has media.json but no media.json.sig");
     media = checkMedia(mediaBytes, mediaSignature, config.officialKey, checked.plugins);
   }
+  // How many packages and images this build took from GitHub, and from the cache.
+  const fetched = { downloaded: 0, cached: 0 };
+  const cached = async (sha256, size, url, where) => {
+    let downloaded = false;
+    const bytes = await cachedFile(cacheDir, sha256, size, () => ((downloaded = true), getBytes(url, size)), where);
+    fetched[downloaded ? "downloaded" : "cached"]++;
+    return bytes;
+  };
   const plugins = [];
   for (const p of checked.plugins) {
     const url = packageUrl(config.registryBase, checked.packages, p.id, p.version);
-    const response = await get(url);
-    if (response === null) throw new Error(`plugin package ${p.id}: ${url} is not there (404)`);
-    const pkg = readPackage(Buffer.from(await response.arrayBuffer()), p);
+    const bytes = await cached(p.sha256, p.size, url, `plugin package ${p.id}`);
+    if (bytes === null) throw new Error(`plugin package ${p.id}: ${url} is not there (404)`);
+    const pkg = readPackage(bytes, p);
     const signed = media.get(p.id) ?? { cover: null, screenshots: [] };
     const download = async (image, number) => {
       const where = number === null ? `${p.id}'s cover` : `${p.id}'s screenshot ${number}`;
       const imageUrl = mediaUrl(config.registryBase, checked.packages, p.id, p.version, image.type, number);
-      const bytes = await getBytes(imageUrl, image.size);
+      const bytes = await cached(image.sha256, image.size, imageUrl, where);
       if (bytes === null) refuseMedia(`${where}: ${imageUrl} is not there (404)`);
       return checkImage(bytes, image, where);
     };
@@ -710,6 +754,7 @@ export async function fetchData(config, { token, now = Date.now() } = {}) {
     name: checked.name,
     generated: checked.generated,
     plugins: plugins.sort((a, b) => b.downloads - a.downloads || a.name.localeCompare(b.name)),
+    ...fetched,
   };
   return data;
 }

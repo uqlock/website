@@ -11,8 +11,10 @@ interface Plugin {
 
 export const GET: APIRoute = async () => {
   const data = await siteData();
+  // How many files the build downloaded is about the build, not the marketplace.
+  const { downloaded, cached, ...market } = data.marketplace ?? {};
   const marketplace = data.marketplace && {
-    ...data.marketplace,
+    ...market,
     plugins: data.marketplace.plugins.map(({ icon, cover, screenshots, ...plugin }: Plugin) => ({
       ...plugin,
       cover: cover && { generated: cover.generated },

@@ -22,6 +22,15 @@ jobs:
           node-version: "24"
       - run: npm ci --ignore-scripts
       - run: npm test
+      # Packages and images by SHA-256 (src/lib/site-data.mjs), so that CI does not
+      # download each plugin again on every run and inflate its download count. Files
+      # are checked against the signed digest when read, so any earlier cache is valid:
+      # each run restores the newest and saves its own.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.astro/uqlock-site
+          key: site-files-${{ github.run_id }}
+          restore-keys: site-files-
       # The token only raises the GitHub API's rate limit for reading releases.
       - run: npm run build
         env:
