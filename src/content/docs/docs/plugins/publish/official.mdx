@@ -1,19 +1,18 @@
 ---
 title: The official marketplace
-description: What the official plugin marketplace is, which browser release can use it, and where submissions from other publishers stand.
+description: What the official plugin marketplace is, which browser release can use it, and how to submit your plugin to it.
 sidebar:
   badge:
     text: Next release
     variant: note
 ---
-import Aside from "../../../../../components/docs/Aside.astro";
+import { Steps } from "@astrojs/starlight/components";
 import Next from "../../../../../components/docs/Next.astro";
 
 The official marketplace is [uqlock/registry](https://github.com/uqlock/registry), a
 marketplace like [your own](/docs/plugins/publish/marketplace/) whose key is built into
-the browser. It can list plugins from any publisher. Third-party submissions are not
-open yet: until they are, publish your plugin [as a package
-file](/docs/plugins/publish/#hand-out-the-package-file) or in a marketplace of your own.
+the browser. It lists plugins from any publisher: you
+[submit yours](#submitting-a-plugin) with a pull request to its repository.
 
 ## Which release can use it
 
@@ -35,31 +34,42 @@ without them gets a cover made from its icon.
 
 ## Submitting a plugin
 
-<Aside type="caution" title="Not open yet">
-The registry's maintainers list plugins themselves, with
-[marketmaker](/docs/plugins/publish/marketplace/). There is no submission process for
-other publishers yet. What follows is the plan, and it may change before submissions
-open.
-</Aside>
+Anyone can submit a plugin, one per pull request to
+[uqlock/registry](https://github.com/uqlock/registry).
+[`CONTRIBUTING.md`](https://github.com/uqlock/registry/blob/main/CONTRIBUTING.md) there
+has every step and every field; in short:
 
-Planned:
+<Steps>
 
-- You keep your plugin's source and releases in your own repository, and sign its
-  package with your own [publisher key](/docs/plugins/keys/). The registry never signs
-  plugins for you; it signs only its index.
-- You submit a version through a pull request to
-  [uqlock/registry](https://github.com/uqlock/registry), one plugin per pull request.
-  The first time, the pull request also says who you are as a publisher: your name, your
-  key, and the GitHub accounts allowed to submit for it.
-- Automated checks run on the pull request with the same code the browser uses to verify
-  packages: the signature and publisher key, the manifest, a version higher than the
-  listed one, and what the new version asks for compared with the last.
-- The plugin file may name a cover and screenshots hosted next to your package, each
-  with its SHA-256, under the [same rules](/docs/plugins/publish/marketplace/#covers-and-screenshots).
-  The checks download them and hold them to those rules; the maintainer looks at them
-  and signs them with the listing.
-- A maintainer reviews the pull request and lists the plugin. Plugins that ask for more
-  than before, or for sensitive capabilities, get a closer review.
+1. **Sign and host your package.** Build it, pack it and sign it with your own
+   [publisher key](/docs/plugins/keys/), and put the signed `.nlplugin` file where it is
+   served over HTTPS, such as a release of your plugin's repository. The registry never
+   signs plugins for you; it signs only its index.
 
-Until then, the way in is the same as for any marketplace: a signed package that
-`marketmaker add` accepts.
+2. **Open a pull request** that adds `plugins/<id>.toml`: the plugin's id, your key's
+   fingerprint, its source repository, and the package's version, address and SHA-256.
+   The first time, add `publishers/<fingerprint>.toml` too: your publisher name, your
+   public key, and the GitHub accounts that may submit for it. Say in the description
+   what the plugin does and why it needs each capability it asks for.
+
+3. **Add a cover and screenshots if you like.** The plugin file may name them, each
+   with its address and SHA-256, hosted next to your package, under the [same
+   rules](/docs/plugins/publish/marketplace/#covers-and-screenshots) as in any
+   marketplace. Show the plugin at work in the browser.
+
+4. **CI checks it** with the same code the browser uses: it downloads the package and
+   the images, checks their digests, the package's signature against your key, the
+   manifest, that the version is newer than the listed one, and that names are not
+   too close to another publisher's. It labels what a reviewer must look at, such as
+   new capabilities, new hosts, high or sensitive grades, or a new publisher.
+
+5. **A maintainer reviews and lists it.** After merging, the maintainer downloads and
+   checks everything again, signs the index (and the images), and attaches your
+   package to a release of the registry, from which browsers install it. Your file must
+   stay byte for byte what you signed until then.
+
+</Steps>
+
+Updates are pull requests that change `[package]` in your plugin file. Changing your
+key, adding someone who may submit and withdrawing a version are in `CONTRIBUTING.md`
+as well.
